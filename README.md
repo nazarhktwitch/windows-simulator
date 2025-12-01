@@ -40,6 +40,11 @@ windows-simulator/
 4. **Applications**: Double click icons or use Start Menu to open applications
 5. **Settings**: Customize OS
 
+### Website
+
+The website is fully available online at:  
+[https://nazarhktwitch.github.io/windows-simulator](https://nazarhktwitch.github.io/windows-simulator)
+
 ### Note
 
 - I recommend not to use extensions that modify *CSS* of websites (like *Dark Reader*)
