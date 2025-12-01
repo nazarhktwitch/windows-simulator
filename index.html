@@ -1,0 +1,2909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Windows 11 Simulator</title>
+  <meta name="description" content="Windows Simulator.">
+  <meta name="author" content="NazarHK">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+  </noscript>
+  <style>
+    :root {
+      --win11-accent: #2563eb;
+      --win11-accent-soft: rgba(37, 99, 235, 0.35);
+      --win11-bg: #020617;
+      --win11-taskbar: rgba(15, 23, 42, 0.85);
+      --win11-glass: rgba(15, 23, 42, 0.75);
+      --win11-border: rgba(148, 163, 184, 0.4);
+      --win11-radius-lg: 16px;
+      --win11-radius-md: 12px;
+      --win11-radius-sm: 8px;
+      --win11-shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.65);
+      --win11-shadow-subtle: 0 8px 25px rgba(15, 23, 42, 0.35);
+      --win11-text: #e5e7eb;
+      --win11-text-muted: #9ca3af;
+      --win11-danger: #ef4444;
+      --win11-success: #22c55e;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 105%;
+    }
+
+    body {
+      font-family: 'Roboto Mono', monospace;
+      color: var(--win11-text);
+      background: radial-gradient(circle at top left, #1e293b 0, #020617 55%, #000 100%);
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+      scroll-behavior: smooth;
+      user-select: none;
+    }
+
+    /* ---------- BIOS / BOOT ---------- */
+
+    .bios-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top left, #020617 0, #000 55%, #020617 100%);
+      color: #cbd5f5;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Roboto Mono', monospace;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .board-splash {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: #9ca3af;
+      font-family: 'Roboto Mono', monospace;
+      z-index: 1100;
+    }
+
+    .board-splash-logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .board-splash-logo img {
+      width: 420px;
+      height: auto;
+    }
+
+    .board-splash-logo span {
+      letter-spacing: 0.2em;
+      font-size: 22px;
+      font-weight: 500;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-top: 8px;
+    }
+
+    .board-splash-hint {
+      position: absolute;
+      bottom: 40px;
+      width: 100%;
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: rgba(200, 200, 200, 1);
+      z-index: 1101;
+      pointer-events: none;
+      font-weight: 400;
+    }
+
+    .bios-content {
+      width: 95vw;
+      max-width: 1400px;
+      min-height: 80vh;
+      padding: 40px 50px;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid rgba(179, 0, 0, 0.3);
+    }
+
+    .bios-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--win11-text-muted);
+    }
+
+    .bios-title {
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #38bdf8;
+    }
+
+    .bios-content pre {
+      flex: 1;
+      margin: 12px 0 0;
+      line-height: 1.6;
+      white-space: pre;
+      font-size: 14px;
+      min-height: 180px;
+      width: 100%;
+      overflow: hidden;
+      letter-spacing: 0.04em;
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    .bios-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #22c55e;
+    }
+
+    .bios-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.9);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+
+    .bios-setup {
+      position: fixed;
+      inset: 40px 80px;
+      background: radial-gradient(circle at top left, #020617 0, #020617 45%, #000 100%);
+      border: 2px solid rgba(179, 0, 0, 0.6);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.9), inset 0 0 30px rgba(255, 50, 50, 0.1);
+      color: #e5e7eb;
+      display: none;
+      flex-direction: column;
+      z-index: 1001;
+      padding: 16px 20px;
+      font-size: 13px;
+    }
+
+    .bios-setup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+
+    .bios-setup-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .bios-setup-tabs {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--win11-text-muted);
+    }
+
+    .bios-setup-tab {
+      padding: 8px 15px;
+      border-radius: 0;
+      border: 1px solid rgba(179, 0, 0, 0.3);
+      cursor: pointer;
+      background: rgba(26, 0, 0, 0.7);
+      color: #cccccc;
+      display: flex;
+      align-items: center;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bios-setup-tab::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 50, 50, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .bios-setup-tab:hover::before {
+      left: 100%;
+    }
+
+    .bios-setup-tab:hover {
+      background: rgba(51, 0, 0, 0.9);
+      color: #ffffff;
+      transform: translateX(2px);
+      border-color: rgba(255, 50, 50, 0.5);
+    }
+
+    .bios-setup-tab.active {
+      color: #ffffff;
+      border-color: rgba(255, 50, 50, 0.8);
+      background: rgba(179, 0, 0, 0.7);
+      box-shadow: 0 0 0 1px rgba(255, 50, 50, 0.3), inset 0 0 10px rgba(255, 50, 50, 0.1);
+      animation: tabPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes tabPulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(255, 50, 50, 0.3), inset 0 0 10px rgba(255, 50, 50, 0.1); }
+      50% { box-shadow: 0 0 0 1px rgba(255, 50, 50, 0.5), inset 0 0 15px rgba(255, 50, 50, 0.2); }
+    }
+
+    .bios-setup-content {
+      display: block;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .bios-setup-panel {
+      border-radius: 0;
+      border: 1px solid rgba(179, 0, 0, 0.3);
+      padding: 10px 12px;
+      background: rgba(15, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bios-setup-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(179, 0, 0, 0.4);
+      font-size: 12px;
+      color: #cccccc;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bios-option-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bios-option-label {
+      color: var(--win11-text-muted);
+    }
+
+    .bios-option-value {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    .bios-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      padding: 2px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .bios-toggle-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.6);
+      transform: translateX(0);
+      transition: transform 0.18s ease;
+    }
+
+    .bios-toggle[data-on="true"] {
+      background: rgba(22, 163, 74, 0.28);
+      border-color: #22c55e;
+      justify-content: flex-end;
+    }
+
+    .bios-toggle[data-on="true"] .bios-toggle-thumb {
+      transform: translateX(0);
+      background: #bbf7d0;
+    }
+
+    .tab-icon {
+      margin-right: 8px;
+      font-size: 12px;
+    }
+
+    .tab-label {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .bios-panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .bios-info-card {
+      background: rgba(26, 0, 0, 0.8);
+      border: 1px solid rgba(179, 0, 0, 0.5);
+      border-radius: 0;
+      padding: 15px;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.4);
+    }
+
+    .bios-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(179, 0, 0, 0.3);
+    }
+
+    .card-icon {
+      font-size: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #ff3333;
+    }
+
+    .bios-card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bios-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px dotted rgba(179, 0, 0, 0.2);
+    }
+
+    .info-label {
+      color: #cccccc;
+      font-size: 12px;
+    }
+
+    .info-value {
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .bios-status-widget {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(20, 0, 0, 0.9);
+      border: 1px solid rgba(179, 0, 0, 0.6);
+    }
+
+    .widget-title {
+      color: #ff3333;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .widget-content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status-label {
+      color: #cccccc;
+      font-size: 12px;
+    }
+
+    .status-value {
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .bios-subtabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(179, 0, 0, 0.4);
+    }
+
+    .bios-subtab {
+      padding: 8px 15px;
+      background: rgba(26, 0, 0, 0.7);
+      border: 1px solid rgba(179, 0, 0, 0.3);
+      color: #cccccc;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .bios-subtab:hover {
+      background: rgba(51, 0, 0, 0.9);
+      color: #ffffff;
+    }
+
+    .bios-subtab.active {
+      background: rgba(179, 0, 0, 0.7);
+      color: #ffffff;
+      border-color: rgba(255, 50, 50, 0.8);
+    }
+
+    .bios-subpanel {
+      display: block;
+    }
+
+    .bios-gauge-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .gauge-container {
+      background: rgba(20, 0, 0, 0.9);
+      border: 1px solid rgba(179, 0, 0, 0.5);
+      padding: 15px;
+    }
+
+    .gauge-label {
+      color: #cccccc;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .gauge-value {
+      color: #ff3333;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .gauge-bar {
+      height: 8px;
+      background: rgba(26, 0, 0, 0.8);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(179, 0, 0, 0.3);
+    }
+
+    .gauge-fill {
+      height: 100%;
+      background: linear-gradient(to right, #660000, #ff3333);
+      border-radius: 4px;
+    }
+
+    .bios-boot-priority-box {
+      background: rgba(20, 0, 0, 0.9);
+      border: 1px solid rgba(179, 0, 0, 0.5);
+      padding: 15px;
+      min-height: 120px;
+    }
+
+    .bios-tool-button {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      background: rgba(26, 0, 0, 0.7);
+      border: 1px solid rgba(179, 0, 0, 0.3);
+      color: #cccccc;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .bios-tool-button:hover {
+      background: rgba(51, 0, 0, 0.9);
+      border-color: rgba(255, 50, 50, 0.6);
+      color: #ffffff;
+    }
+
+    .tool-icon {
+      font-size: 16px;
+    }
+
+    .tool-label {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .bios-info-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(15, 0, 0, 0.8);
+      border: 1px solid rgba(179, 0, 0, 0.4);
+    }
+
+    .info-box-title {
+      color: #ff3333;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(179, 0, 0, 0.3);
+      padding-bottom: 5px;
+    }
+
+    .info-box-content {
+      color: #cccccc;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .bios-exit-button {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      background: rgba(26, 0, 0, 0.7);
+      border: 1px solid rgba(179, 0, 0, 0.3);
+      color: #cccccc;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .bios-exit-button:hover {
+      background: rgba(51, 0, 0, 0.9);
+      border-color: rgba(255, 50, 50, 0.6);
+      color: #ffffff;
+    }
+
+    .exit-icon {
+      font-size: 16px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .exit-label {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .exit-hotkey {
+      background: rgba(179, 0, 0, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .bios-status-message {
+      margin-top: 20px;
+      padding: 12px 15px;
+      background: rgba(20, 0, 0, 0.8);
+      border: 1px solid rgba(179, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-icon {
+      font-size: 14px;
+    }
+
+    .status-text {
+      color: #cccccc;
+      font-size: 12px;
+      flex: 1;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 5px rgba(255, 50, 50, 0.3); }
+      50% { box-shadow: 0 0 15px rgba(255, 50, 50, 0.7); }
+    }
+
+    .bios-option-row.selected {
+      animation: glow 2s infinite;
+    }
+
+    .bios-tool-button:hover, .bios-exit-button:hover {
+      transform: translateX(3px);
+    }
+
+    .bios-subtab, .bios-tool-button, .bios-exit-button {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bios-subtab::after, .bios-tool-button::after, .bios-exit-button::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+      transition: left 0.5s;
+    }
+
+    .bios-subtab:hover::after, .bios-tool-button:hover::after, .bios-exit-button:hover::after {
+      left: 100%;
+    }
+
+    .bios-setup-title {
+      color: #ff3333;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .bios-header-hint {
+      font-size: 11px;
+      color: #cccccc;
+    }
+
+    .windows-boot {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #020617 0, #020617 35%, #020617 55%, #000 100%);
+      color: white;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Roboto Mono', monospace;
+      z-index: 999;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .windows-boot img {
+      width: 120px;
+      height: 120px;
+      animation: win11-logo-pulse 3s ease-in-out infinite;
+      filter: drop-shadow(0 18px 40px rgba(59, 130, 246, 0.75));
+    }
+
+    .boot-status {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--win11-text-muted);
+    }
+
+    @keyframes win11-logo-pulse {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.9;
+      }
+      50% {
+        transform: translateY(-4px) scale(1.03);
+        opacity: 1;
+      }
+    }
+
+    /* Spinner */
+    .loader {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      margin-top: 4px;
+    }
+
+    .loader .circle {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      opacity: 0;
+      transform: rotate(225deg);
+      animation-iteration-count: infinite;
+      animation-name: orbit;
+      animation-duration: 5.5s;
+    }
+
+    .loader .circle:after {
+      content: '';
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+    }
+
+    .loader .circle:nth-child(2) { animation-delay: 240ms; }
+    .loader .circle:nth-child(3) { animation-delay: 480ms; }
+    .loader .circle:nth-child(4) { animation-delay: 720ms; }
+    .loader .circle:nth-child(5) { animation-delay: 960ms; }
+
+    .loader .bg {
+      position: absolute;
+      width: 76px;
+      height: 76px;
+      margin-left: -18px;
+      margin-top: -18px;
+      border-radius: 16px;
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.38), rgba(15, 23, 42, 0.85));
+      filter: blur(8px);
+    }
+
+    @keyframes orbit {
+      0% {
+        transform: rotate(225deg);
+        opacity: 1;
+        animation-timing-function: ease-out;
+      }
+      7% {
+        transform: rotate(345deg);
+        animation-timing-function: linear;
+      }
+      30% {
+        transform: rotate(455deg);
+        animation-timing-function: ease-in-out;
+      }
+      39% {
+        transform: rotate(690deg);
+        animation-timing-function: linear;
+      }
+      70% {
+        transform: rotate(815deg);
+        opacity: 1;
+        animation-timing-function: ease-out;
+      }
+      75% {
+        transform: rotate(945deg);
+        animation-timing-function: ease-out;
+      }
+      76% {
+        transform: rotate(945deg);
+        opacity: 0;
+      }
+      100% {
+        transform: rotate(945deg);
+        opacity: 0;
+      }
+    }
+
+    /* ---------- DESKTOP / SHELL ---------- */
+
+    .windows-desktop {
+      position: fixed;
+      inset: 0;
+      background: url('wallpapers/wallpaper1.png') center center/cover no-repeat fixed;
+      display: none;
+      z-index: 998;
+    }
+
+    .windows-desktop::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.18), transparent 55%);
+      pointer-events: none;
+    }
+
+    .windows-desktop {
+      transition: background-image 0.5s ease;
+    }
+
+    .desktop-icons {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      bottom: 90px;
+      z-index: 1;
+    }
+
+    .desktop-icon {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: grab;
+      transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease;
+      user-select: none;
+    }
+
+    .desktop-icon.dragging {
+      cursor: grabbing;
+      opacity: 0.85;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(15, 23, 42, 0.4);
+      box-shadow: 0 8px 25px rgba(15, 23, 42, 0.75);
+      transform: translateY(-1px);
+    }
+
+    .desktop-icon.selected {
+      background: rgba(37, 99, 235, 0.35);
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.45);
+    }
+
+    .desktop-icon img {
+      width: 42px;
+      height: 42px;
+      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.8));
+    }
+
+    .desktop-icon span {
+      color: #f9fafb;
+      font-size: 12px;
+      margin-top: 4px;
+      text-shadow: 0 2px 6px rgba(15, 23, 42, 1);
+    }
+
+    /* Taskbar */
+    .taskbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      backdrop-filter: blur(18px);
+      background: linear-gradient(to top, var(--win11-taskbar), transparent);
+      box-shadow: 0 -1px 0 rgba(148, 163, 184, 0.25);
+      z-index: 2;
+    }
+
+    .taskbar-left,
+    .taskbar-center,
+    .taskbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .taskbar-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      gap: 8px;
+    }
+
+    .taskbar-button {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: transparent;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.08s ease, box-shadow 0.16s ease;
+    }
+
+    .taskbar-button img {
+      width: 22px;
+      height: 22px;
+    }
+
+    .taskbar-button:hover {
+      background: rgba(15, 23, 42, 0.7);
+      border-color: rgba(148, 163, 184, 0.45);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .taskbar-button.active {
+      background: rgba(37, 99, 235, 0.32);
+      border-color: rgba(96, 165, 250, 0.8);
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.6);
+    }
+
+    .taskbar-indicator-dot {
+      width: 6px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.9);
+      margin-top: 2px;
+    }
+
+    .clock {
+      color: #e5e7eb;
+      font-size: 11px;
+      text-align: right;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.28);
+    }
+
+    .system-tray {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+    }
+
+    .tray-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e5e7eb;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .tray-icon:hover {
+      background: rgba(37, 99, 235, 0.2);
+      border-color: rgba(59, 130, 246, 0.6);
+    }
+
+    /* Start menu */
+    .start-menu {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 70px;
+      width: 675px;
+      max-width: 90vw;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88));
+      color: white;
+      display: none;
+      flex-direction: column;
+      padding: 14px 14px 10px;
+      border-radius: 18px;
+      box-shadow: var(--win11-shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      backdrop-filter: blur(26px) saturate(160%);
+      z-index: 3;
+      animation: start-menu-in 160ms ease-out forwards;
+      transform-origin: bottom center;
+    }
+
+    @keyframes start-menu-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+
+    .start-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--win11-text-muted);
+    }
+
+    .start-search {
+      margin-bottom: 10px;
+    }
+
+    .start-search input {
+      width: 100%;
+      padding: 6px 10px 6px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .start-search input::placeholder {
+      color: rgba(148, 163, 184, 0.8);
+    }
+
+    .start-search-icon {
+      position: absolute;
+      margin-left: 9px;
+      margin-top: 6px;
+      font-size: 10px;
+      color: rgba(148, 163, 184, 0.9);
+      pointer-events: none;
+    }
+
+    .start-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .start-app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.08s ease;
+      font-size: 11px;
+    }
+
+    .start-app:hover {
+      background: rgba(15, 23, 42, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .start-app img {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 3px;
+    }
+
+    .start-footer {
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--win11-text-muted);
+    }
+
+    .start-footer button {
+      background: none;
+      border: none;
+      color: #e5e7eb;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .start-footer button:hover {
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    /* Context menu */
+    .context-menu {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.98);
+      color: white;
+      display: none;
+      flex-direction: column;
+      padding: 6px 4px;
+      border-radius: 8px;
+      box-shadow: var(--win11-shadow-subtle);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      min-width: 180px;
+      z-index: 5;
+    }
+
+    .context-menu button {
+      background: none;
+      border: none;
+      color: #e5e7eb;
+      text-align: left;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .context-menu button:hover {
+      background: rgba(37, 99, 235, 0.28);
+    }
+
+    .quick-settings-panel {
+      position: absolute;
+      right: 12px;
+      bottom: 70px;
+      width: 320px;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.9));
+      box-shadow: var(--win11-shadow-soft);
+      backdrop-filter: blur(24px);
+      padding: 12px 14px;
+      color: #e5e7eb;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 4;
+    }
+
+    .quick-settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quick-settings-toggle {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .quick-settings-toggle.active {
+      background: rgba(37, 99, 235, 0.32);
+      border-color: rgba(96, 165, 250, 0.9);
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.4);
+    }
+
+    .quick-settings-toggle .qs-icon {
+      font-size: 16px;
+    }
+
+    .quick-settings-toggle .qs-label {
+      font-size: 11px;
+      color: var(--win11-text-muted);
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      display: inline-block;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.6));
+    }
+
+    .icon-bell {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 17h14l-2-3V9a5 5 0 00-10 0v5l-2 3z' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 21a2 2 0 002-2H10a2 2 0 002 2z' fill='%23e5e7eb'/%3E%3C/svg%3E");
+    }
+
+    .icon-gear {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10.6 3.5L9.9 6H7l-1 2 2 2-2 2 1 2h2.9l.7 2.5h2.8l.7-2.5H17l1-2-2-2 2-2-1-2h-2.9l-.7-2.5h-2.8z' stroke='%23e5e7eb' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23e5e7eb'/%3E%3C/svg%3E");
+    }
+
+    .icon-wifi {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 9c4.5-4 11.5-4 16 0' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M7 12c3-3 7-3 10 0' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M10 15c1.5-1.5 3.5-1.5 5 0' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='12.5' cy='18' r='1' fill='%23e5e7eb'/%3E%3C/svg%3E");
+    }
+
+    .icon-bluetooth {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 3v18l6-6-6-6 6-6-6-6z' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 12l-6-6m6 6l-6 6' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+
+    .icon-moon {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M21 13A8 8 0 0111 3a7 7 0 106.9 9' stroke='%23e5e7eb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+
+    .icon-focus {
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 5v14M5 12h14M6 6l12 12M18 6L6 18' stroke='%23e5e7eb' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    }
+
+    .quick-settings-slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quick-settings-slider input {
+      flex: 1;
+    }
+
+    .notification-center {
+      position: absolute;
+      right: 12px;
+      top: 70px;
+      width: 360px;
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.9));
+      box-shadow: var(--win11-shadow-soft);
+      backdrop-filter: blur(24px);
+      padding: 12px 14px;
+      color: #e5e7eb;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 4;
+    }
+
+    .notification-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--win11-text-muted);
+    }
+
+    .notification-item {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 10px 12px;
+      background: rgba(2, 6, 23, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .notification-item-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .notification-item-time {
+      font-size: 11px;
+      color: var(--win11-text-muted);
+    }
+
+    .notification-badge {
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(248, 113, 113, 0.95);
+      color: #fff;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      padding: 0 4px;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.6);
+    }
+
+    .shutdown-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 1));
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    .shutdown-dialog {
+      text-align: center;
+      padding: 24px 28px;
+      border-radius: 18px;
+      background: rgba(2, 6, 23, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .shutdown-dialog img {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 12px;
+    }
+
+    .shutdown-dialog p {
+      margin: 8px 0 16px;
+      color: #e5e7eb;
+      font-size: 14px;
+    }
+
+    .shutdown-dialog button {
+      padding: 6px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(37, 99, 235, 0.9);
+      color: #fff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    /* ---------- WINDOWS / APPS ---------- */
+
+    .window {
+      position: absolute;
+      top: 70px;
+      left: 60px;
+      width: 655px;
+      height: 495px;
+      max-width: calc(100vw - 80px);
+      max-height: calc(100vh - 120px);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.94));
+      color: var(--win11-text);
+      border-radius: var(--win11-radius-lg);
+      border: 1px solid var(--win11-border);
+      display: none;
+      flex-direction: column;
+      box-shadow: var(--win11-shadow-soft);
+      overflow: hidden;
+      backdrop-filter: blur(22px) saturate(140%);
+      animation: window-in 130ms ease-out;
+    }
+
+    .window.resizable {
+      resize: both;
+      overflow: auto;
+      min-width: 400px;
+      min-height: 300px;
+    }
+
+    .window.dragging {
+      opacity: 0.92;
+      transition: none;
+    }
+
+    .window.roblox-loading {
+      cursor: default;
+    }
+
+    .window.roblox-loading .window-header {
+      display: none;
+    }
+
+    .window.roblox-loading {
+      resize: none;
+    }
+
+    .window.geometrydash-loading {
+      cursor: default;
+    }
+
+    .window.geometrydash-loading .window-header {
+      display: none;
+    }
+
+    .window.geometrydash-loading {
+      resize: none;
+    }
+
+    @keyframes window-in {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.97);
+        filter: blur(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes window-out {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(6px) scale(0.97);
+        filter: blur(4px);
+      }
+    }
+
+    .window.closing {
+      animation: window-out 150ms ease-in forwards;
+    }
+
+    .window-header {
+      background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.3), rgba(15, 23, 42, 0.9));
+      color: white;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: move;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .window-title img {
+      width: 16px;
+      height: 16px;
+    }
+
+    .window-content {
+      flex: 1;
+      padding: 10px;
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.95), rgba(2, 6, 23, 0.96));
+      overflow: auto;
+      font-size: 13px;
+    }
+
+    .browser-status {
+      font-size: 12px;
+      color: var(--win11-text-muted);
+      margin-bottom: 6px;
+    }
+
+    .browser-toolbar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .browser-input {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .browser-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .browser-btn.primary {
+      background: rgba(37, 99, 235, 0.9);
+      border-color: rgba(191, 219, 254, 0.95);
+      color: #fff;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .window-control-btn {
+      width: 26px;
+      height: 22px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #e5e7eb;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .window-control-btn:hover {
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .window-control-btn.close:hover {
+      background: rgba(239, 68, 68, 0.96);
+      color: #fef2f2;
+    }
+
+    /* Specific apps */
+
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 8px;
+    }
+
+    .calculator-grid button {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: #e5e7eb;
+      padding: 8px 0;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .calculator-grid button:hover {
+      background: rgba(37, 99, 235, 0.32);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .calculator-grid button.calc-equals {
+      grid-column: span 4;
+      background: rgba(37, 99, 235, 0.9);
+      border-color: rgba(191, 219, 254, 0.95);
+    }
+
+    .calculator-grid button.calc-equals:hover {
+      background: rgba(59, 130, 246, 1);
+    }
+
+    .calc-display {
+      width: 100%;
+      padding: 10px;
+      font-size: 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e5e7eb;
+      outline: none;
+    }
+
+    .wallpaper-preview {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 12px 0;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .wallpaper-preview img {
+      width: 100%;
+      height: 140px;
+      border-radius: 12px;
+      cursor: pointer;
+      object-fit: cover;
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      transition: all 0.2s ease;
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .wallpaper-preview img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+      border-color: rgba(59, 130, 246, 0.8);
+    }
+
+    .wallpaper-preview img.selected {
+      border-color: rgba(59, 130, 246, 1);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 6px;
+      gap: 6px;
+    }
+
+    .pagination button {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: #e5e7eb;
+      padding: 6px 0;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .pagination button:hover {
+      background: rgba(37, 99, 235, 0.42);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .explorer-layout {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .explorer-sidebar {
+      border-right: 1px solid rgba(148, 163, 184, 0.25);
+      padding-right: 8px;
+      overflow-y: auto;
+    }
+
+    .explorer-sidebar button {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #e5e7eb;
+      padding: 6px 8px;
+      text-align: left;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .explorer-sidebar button.active,
+    .explorer-sidebar button:hover {
+      background: rgba(37, 99, 235, 0.32);
+    }
+
+    .explorer-main {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .explorer-toolbar {
+      display: flex;
+      gap: 6px;
+    }
+
+    .explorer-toolbar button {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      font-size: 11px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .explorer-toolbar button:hover {
+      background: rgba(37, 99, 235, 0.32);
+    }
+
+    .explorer-path {
+      font-size: 12px;
+      color: var(--win11-text-muted);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    .explorer-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+
+    .explorer-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .explorer-entry:hover,
+    .explorer-entry.active {
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .explorer-entry .entry-name {
+      font-size: 13px;
+      flex: 1;
+    }
+
+    .explorer-entry .entry-meta {
+      font-size: 11px;
+      color: var(--win11-text-muted);
+    }
+
+    .explorer-empty {
+      font-size: 12px;
+      color: var(--win11-text-muted);
+      padding: 10px;
+    }
+
+    .photo-viewer {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .photo-preview {
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.96));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .photo-preview img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 14px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.7);
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .photo-thumb {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-thumb:hover,
+    .photo-thumb.active {
+      transform: translateY(-2px);
+      border-color: rgba(191, 219, 254, 0.95);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.8);
+    }
+
+    .weather-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .weather-hero {
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 16px;
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.35), rgba(2, 6, 23, 0.96));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .weather-hero h3 {
+      margin: 0 0 4px;
+    }
+
+    .weather-hero span {
+      color: var(--win11-text-muted);
+      font-size: 12px;
+    }
+
+    .weather-temp {
+      font-size: 42px;
+      font-weight: 600;
+      color: #e0f2fe;
+    }
+
+    .weather-forecast {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weather-card {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 8px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.7);
+      font-size: 12px;
+    }
+
+    .weather-card strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .about-list {
+      font-size: 13px;
+      color: var(--win11-text-muted);
+      margin-top: 6px;
+    }
+
+    .about-list div {
+      margin-bottom: 2px;
+    }
+
+    .settings-section-title {
+      color: #ff3333;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(179, 0, 0, 0.3);
+      padding-bottom: 4px;
+    }
+
+    .bios-settings-section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--win11-text-muted);
+      margin-bottom: 4px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .settings-row span {
+      color: var(--win11-text-muted);
+    }
+
+    /* Notepad */
+    .notepad-textarea {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #e5e7eb;
+      font-family: Consolas, 'Roboto Mono', monospace;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Motherboard splash (pre-POST) -->
+  <div class="board-splash" id="board-splash">
+    <div class="board-splash-logo">
+      <img src="images/board-logo.svg" alt="Virtual Board Logo">
+      <span>VIRTUAL GAMING BOARD</span>
+    </div>
+    <div class="board-splash-hint">Press DEL or F2 to enter UEFI BIOS setting</div>
+  </div>
+
+  <!-- BIOS Screen (POST text) -->
+  <div class="bios-screen" id="bios-screen">
+    <div class="bios-content">
+      <div class="bios-header">
+        <div class="bios-title">UEFI Firmware Interface</div>
+        <div><span id="bios-header-board">Virtual Board</span> • <span id="bios-header-bios">UEFI BIOS 1.0.0</span></div>
+      </div>
+      <pre id="bios-log"></pre>
+      <div class="bios-hint">
+        <span class="bios-status-dot"></span>
+        System POST complete. Boot sequence will start automatically in a moment.
+      </div>
+    </div>
+  </div>
+
+  <!-- BIOS Setup -->
+  <div class="bios-setup" id="bios-setup">
+    <div class="bios-setup-header">
+      <div class="bios-setup-title">VIRTUAL GAMING BOARD UEFI BIOS</div>
+      <div class="bios-header-hint">Navigate with ↑ ↓ ← → • Enter to select • F10 to save &amp; exit • Esc to discard</div>
+    </div>
+    <div class="bios-setup-body">
+      <div class="bios-setup-tabs">
+        <div class="bios-setup-tab active" data-bios-tab="main">
+          <span class="tab-label">Main</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="ai-tweaker">
+          <span class="tab-label">AI Tweaker</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="advanced">
+          <span class="tab-label">Advanced</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="monitor">
+          <span class="tab-label">Monitor</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="boot">
+          <span class="tab-label">Boot</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="tool">
+          <span class="tab-label">Tool</span>
+        </div>
+        <div class="bios-setup-tab" data-bios-tab="exit">
+          <span class="tab-label">Exit</span>
+        </div>
+      </div>
+      <div class="bios-setup-content">
+        <div class="bios-setup-panel active" data-bios-tab-panel="main">
+          <div class="bios-panel-grid">
+            <div class="bios-info-card">
+              <div class="bios-card-header">
+                <span class="card-title">System Information</span>
+              </div>
+              <div class="bios-card-content">
+                <div class="bios-info-row">
+                  <span class="info-label">BIOS Vendor:</span>
+                  <span class="info-value" id="bios-main-vendor">Virtual Gaming Inc.</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">BIOS Version:</span>
+                  <span class="info-value" id="bios-main-version">3402</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">BIOS Date:</span>
+                  <span class="info-value" id="bios-main-date">03/18/2024</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">Motherboard:</span>
+                  <span class="info-value" id="bios-main-board">VG-ROG X570-E</span>
+                </div>
+              </div>
+            </div>
+            <div class="bios-info-card">
+              <div class="bios-card-header">
+                <span class="card-title">Hardware Information</span>
+              </div>
+              <div class="bios-card-content">
+                <div class="bios-info-row">
+                  <span class="info-label">CPU:</span>
+                  <span class="info-value" id="bios-main-cpu">AMD Ryzen 7 5800X</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">Memory:</span>
+                  <span class="info-value" id="bios-main-memory">16 GB DDR4 @ 3200 MHz</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">Primary Storage:</span>
+                  <span class="info-value" id="bios-main-storage">512 GB NVMe SSD</span>
+                </div>
+                <div class="bios-info-row">
+                  <span class="info-label">TPM:</span>
+                  <span class="info-value" id="bios-main-tpm">TPM 2.0 (Firmware TPM)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="ai-tweaker" style="display:none;">
+          <div class="settings-section-title">AI Overclocking</div>
+          <div class="bios-option-row">
+            <span class="bios-option-label">AI Overclock Tuner</span>
+            <span class="bios-option-value">Auto</span>
+          </div>
+          <div class="bios-option-row">
+            <span class="bios-option-label">CPU Core Ratio</span>
+            <span class="bios-option-value">Auto</span>
+          </div>
+          <div class="bios-option-row">
+            <span class="bios-option-label">DRAM Frequency</span>
+            <span class="bios-option-value">DDR4-3200</span>
+          </div>
+          <div class="bios-option-row">
+            <span class="bios-option-label">Performance Enhancer</span>
+            <span class="bios-option-value">Level 3</span>
+          </div>
+          <div class="bios-status-widget">
+            <div class="widget-title">Current Status</div>
+            <div class="widget-content">
+              <div class="status-item">
+                <span class="status-label">CPU Temp:</span>
+                <span class="status-value" id="bios-ai-temp">32°C</span>
+              </div>
+              <div class="status-item">
+                <span class="status-label">CPU Voltage:</span>
+                <span class="status-value" id="bios-ai-voltage">1.25V</span>
+              </div>
+              <div class="status-item">
+                <span class="status-label">CPU Clock:</span>
+                <span class="status-value" id="bios-ai-clock">3800 MHz</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="advanced" style="display:none;">
+          <div class="bios-subtabs">
+            <div class="bios-subtab active" data-bios-subtab="cpu">CPU Configuration</div>
+            <div class="bios-subtab" data-bios-subtab="chipset">Chipset</div>
+            <div class="bios-subtab" data-bios-subtab="storage">Storage</div>
+            <div class="bios-subtab" data-bios-subtab="usb">USB</div>
+            <div class="bios-subtab" data-bios-subtab="network">Network</div>
+            <div class="bios-subtab" data-bios-subtab="security">Security</div>
+          </div>
+          <div class="bios-subpanel active" data-bios-subpanel="cpu">
+            <div class="bios-option-row">
+              <span class="bios-option-label">SVM Mode (Virtualization)</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">CPU Core Count</span>
+              <span class="bios-option-value">8 Cores / 16 Threads</span>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">CPU Power Management</span>
+              <span class="bios-option-value">Auto</span>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">CPU C-States</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">Turbo Boost</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">Hyper-Threading</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">CPU Ratio</span>
+              <span class="bios-option-value">Auto (38.00x)</span>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">CPU Base Clock</span>
+              <span class="bios-option-value">100.00 MHz</span>
+            </div>
+          </div>
+          <div class="bios-subpanel" data-bios-subpanel="chipset" style="display:none;">
+            <div class="bios-option-row">
+              <span class="bios-option-label">Above 4G Decoding</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">Resizable BAR</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bios-subpanel" data-bios-subpanel="storage" style="display:none;">
+            <div class="bios-option-row">
+              <span class="bios-option-label">SATA Mode</span>
+              <span class="bios-option-value">AHCI</span>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">NVMe Configuration</span>
+              <span class="bios-option-value">Enabled</span>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">Primary Storage</span>
+              <span class="bios-option-value">512 GB NVMe SSD</span>
+            </div>
+          </div>
+          <div class="bios-subpanel" data-bios-subpanel="usb" style="display:none;">
+            <div class="bios-option-row">
+              <span class="bios-option-label">USB Legacy Support</span>
+              <div class="bios-toggle" data-on="false">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">USB 3.0 Support</span>
+              <div class="bios-toggle" data-on="true">
+                <div class="bios-toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="bios-option-row">
+              <span class="bios-option-label">USB Ports Enabled</span>
+              <span class="bios-option-value">All Ports</span>
+            </div>
+          </div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="monitor" style="display:none;">
+          <div class="settings-section-title">Hardware Monitor</div>
+          <div class="bios-gauge-row">
+            <div class="gauge-container">
+              <div class="gauge-label">CPU Temperature</div>
+              <div class="gauge-value" id="bios-monitor-cpu-temp">32°C</div>
+              <div class="gauge-bar">
+                <div class="gauge-fill" style="width: 32%"></div>
+              </div>
+            </div>
+            <div class="gauge-container">
+              <div class="gauge-label">Motherboard Temp</div>
+              <div class="gauge-value" id="bios-monitor-mb-temp">29°C</div>
+              <div class="gauge-bar">
+                <div class="gauge-fill" style="width: 29%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bios-gauge-row">
+            <div class="gauge-container">
+              <div class="gauge-label">CPU Fan Speed</div>
+              <div class="gauge-value" id="bios-monitor-cpu-fan">950 RPM</div>
+              <div class="gauge-bar">
+                <div class="gauge-fill" style="width: 50%"></div>
+              </div>
+            </div>
+            <div class="gauge-container">
+              <div class="gauge-label">Chassis Fan</div>
+              <div class="gauge-value" id="bios-monitor-chassis-fan">720 RPM</div>
+              <div class="gauge-bar">
+                <div class="gauge-fill" style="width: 35%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bios-option-row">
+            <span class="bios-option-label">CPU Vcore Voltage</span>
+            <span class="bios-option-value" id="bios-monitor-vcore">1.25V</span>
+          </div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="boot" style="display:none;">
+          <div class="settings-section-title">Boot Configuration</div>
+          <div class="bios-option-row selected" data-option="fast-boot">
+            <span class="bios-option-label">Fast Boot</span>
+            <div class="bios-toggle" id="bios-toggle-fast-boot" data-on="true">
+              <div class="bios-toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="bios-option-row" data-option="boot-logo-style">
+            <span class="bios-option-label">Boot Logo Style</span>
+            <span class="bios-option-value" id="bios-logo-style">Windows 11</span>
+          </div>
+          <div class="bios-option-row" data-option="boot-delay">
+            <span class="bios-option-label">Boot Delay</span>
+            <span class="bios-option-value" id="bios-boot-delay">Fast</span>
+          </div>
+          <div class="bios-option-row" data-option="secure-boot">
+            <span class="bios-option-label">Secure Boot</span>
+            <div class="bios-toggle" data-on="true">
+              <div class="bios-toggle-thumb"></div>
+            </div>
+          </div>
+          <div class="settings-section-title" style="margin-top:10px;">Boot Priority</div>
+          <div class="bios-boot-priority-box" id="bios-boot-priority"></div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="tool" style="display:none;">
+          <div class="settings-section-title">BIOS Utilities</div>
+          <div class="bios-tool-button" id="bios-tool-save-profile">
+            <span class="tool-label">Save BIOS Profile</span>
+          </div>
+          <div class="bios-tool-button" id="bios-tool-load-profile">
+            <span class="tool-label">Load BIOS Profile</span>
+          </div>
+          <div class="bios-tool-button" id="bios-tool-clear-cmos">
+            <span class="tool-label">Clear CMOS</span>
+          </div>
+          <div class="bios-tool-button" id="bios-tool-update">
+            <span class="tool-label">BIOS Update Utility</span>
+          </div>
+          <div class="bios-info-box">
+            <div class="info-box-title">System Information</div>
+            <div class="info-box-content">
+              <div>BIOS CRC: 0x4A7B2C</div>
+              <div>UEFI Version: 2.8</div>
+              <div>Build Date: 03/18/2024</div>
+            </div>
+          </div>
+        </div>
+        <div class="bios-setup-panel" data-bios-tab-panel="exit" style="display:none;">
+          <div class="settings-section-title">Exit Options</div>
+          <div class="bios-exit-button" id="bios-exit-save">
+            <span class="exit-label">Save Changes & Reset</span>
+            <span class="exit-hotkey">F10</span>
+          </div>
+          <div class="bios-exit-button" id="bios-exit-discard">
+            <span class="exit-label">Discard Changes & Exit</span>
+            <span class="exit-hotkey">Esc</span>
+          </div>
+          <div class="bios-exit-button" id="bios-exit-defaults">
+            <span class="exit-label">Load Optimized Defaults</span>
+            <span class="exit-hotkey">F9</span>
+          </div>
+          <div class="bios-exit-button" id="bios-exit-cancel">
+            <span class="exit-label">Cancel</span>
+            <span class="exit-hotkey">F1</span>
+          </div>
+          <div class="bios-status-message">
+            <span class="status-text">Press F10 to save changes and restart the system</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bios-setup-footer">
+      <div>F1: Help • F9: Load Defaults • F10: Save &amp; Exit • Esc: Exit Without Saving</div>
+      <div>Virtual Gaming Board UEFI BIOS v3402 • Copyright © 2024 Virtual Gaming Inc.</div>
+    </div>
+  </div>
+
+  <!-- Windows Boot Screen -->
+  <div class="windows-boot" id="windows-boot">
+    <img src="images/windows-logo.png" alt="Windows Logo">
+    <!-- Спиннер -->
+    <div class="loader">
+      <div class="bg"></div>
+      <div class="circle"></div>
+      <div class="circle"></div>
+      <div class="circle"></div>
+      <div class="circle"></div>
+      <div class="circle"></div>
+    </div>
+    <div class="boot-status" id="boot-status">Preparing Windows 11 experience...</div>
+  </div>
+
+  <!-- Windows Desktop -->
+  <div class="windows-desktop" id="windows-desktop">
+    <div class="desktop-icons">
+      <div class="desktop-icon" data-app="Roblox Player">
+        <img src="images/roblox-icon.png" alt="Roblox Icon">
+        <span>Roblox Player</span>
+      </div>
+      <div class="desktop-icon" data-app="Microsoft Edge">
+        <img src="images/edge-icon.png" alt="Edge Icon">
+        <span>Microsoft Edge</span>
+      </div>
+      <div class="desktop-icon" data-app="Calculator">
+        <img src="images/calculator-icon.png" alt="Calculator Icon">
+        <span>Calculator</span>
+      </div>
+      <div class="desktop-icon" data-app="Notepad">
+        <img src="images/notepad-icon.png" alt="Notepad Icon">
+        <span>Notepad</span>
+      </div>
+      <div class="desktop-icon" data-app="File Explorer">
+        <img src="images/explorer-icon.png" alt="Explorer Icon">
+        <span>File Explorer</span>
+      </div>
+      <div class="desktop-icon" data-app="Settings">
+        <img src="images/settings-icon.png" alt="Settings Icon">
+        <span>Settings</span>
+      </div>
+      <div class="desktop-icon" data-app="About System">
+        <img src="images/about-icon.svg" alt="About Icon">
+        <span>About System</span>
+      </div>
+      <div class="desktop-icon" data-app="Photos">
+        <img src="images/photos-icon.png" alt="Photos Icon">
+        <span>Photos</span>
+      </div>
+      <div class="desktop-icon" data-app="Weather">
+        <img src="images/weather-icon.png" alt="Weather Icon">
+        <span>Weather</span>
+      </div>
+      <div class="desktop-icon" data-app="TLauncher">
+        <img src="images/tlauncher-icon.png" alt="TLauncher Icon">
+        <span>TLauncher</span>
+      </div>
+      <div class="desktop-icon" data-app="Geometry Dash">
+        <img src="images/geometrydash-icon.svg" alt="Geometry Dash Icon">
+        <span>Geometry Dash</span>
+      </div>
+    </div>
+    <div class="taskbar">
+      <div class="taskbar-left">
+        <button class="taskbar-button" id="start-button">
+          <img src="images/start-icon.png" alt="Start Icon">
+        </button>
+      </div>
+      <div class="taskbar-center" id="taskbar-center"></div>
+      <div class="taskbar-right">
+        <button class="taskbar-button" id="notification-button" style="position:relative;">
+          <span class="icon icon-bell"></span>
+          <span class="notification-badge" id="notification-badge">2</span>
+        </button>
+        <button class="taskbar-button" id="quick-settings-button">
+          <span class="icon icon-gear"></span>
+        </button>
+        <div class="system-tray">
+          <div class="tray-icon" title="Volume">🔊</div>
+          <div class="tray-icon" title="Network">📶</div>
+          <div class="tray-icon" title="Power">⚡</div>
+        </div>
+        <div class="clock" id="clock">00:00:00</div>
+      </div>
+    </div>
+    <div class="start-menu" id="start-menu">
+      <div class="start-header">
+        <div>Pinned</div>
+        <div>Alt+Tab • Ctrl+Alt+E • Ctrl+Alt+I</div>
+      </div>
+      <div class="start-search">
+        <span class="start-search-icon">🔍</span>
+        <input id="start-search-input" type="text" placeholder="Search apps">
+      </div>
+      <div class="start-grid" id="start-grid">
+        <!-- Filled by JS -->
+      </div>
+      <div class="start-footer">
+        <button data-start-action="settings">⚙ Settings</button>
+        <button data-start-action="power">⏻ Power</button>
+      </div>
+    </div>
+    <div class="shutdown-overlay" id="shutdown-overlay">
+      <div class="shutdown-dialog">
+        <img src="images/windows-logo.png" alt="Windows Logo">
+        <p>It is now safe to close or restart this simulator.</p>
+        <button id="power-on-button">Power on</button>
+        <button id="restart-button" style="margin-left:8px;background:rgba(15,23,42,0.9);">Restart</button>
+      </div>
+    </div>
+    <div class="quick-settings-panel" id="quick-settings-panel">
+      <div class="quick-settings-grid">
+        <div class="quick-settings-toggle active" data-setting="wifi">
+          <span class="icon icon-wifi"></span>
+          <div>
+            <div>Wi-Fi</div>
+            <div class="qs-label" id="qs-status-wifi">Connected</div>
+          </div>
+        </div>
+        <div class="quick-settings-toggle" data-setting="bluetooth">
+          <span class="icon icon-bluetooth"></span>
+          <div>
+            <div>Bluetooth</div>
+            <div class="qs-label" id="qs-status-bluetooth">Off</div>
+          </div>
+        </div>
+        <div class="quick-settings-toggle" data-setting="nightLight">
+          <span class="icon icon-moon"></span>
+          <div>
+            <div>Night light</div>
+            <div class="qs-label" id="qs-status-nightLight">Off</div>
+          </div>
+        </div>
+        <div class="quick-settings-toggle" data-setting="focusAssist">
+          <span class="icon icon-focus"></span>
+          <div>
+            <div>Focus assist</div>
+            <div class="qs-label" id="qs-status-focusAssist">Priority only</div>
+          </div>
+        </div>
+      </div>
+      <div class="quick-settings-slider">
+        <span style="font-size:12px;color:var(--win11-text-muted);">Brightness</span>
+        <input type="range" id="qs-brightness" min="10" max="100" value="90">
+      </div>
+    </div>
+    <div class="notification-center" id="notification-center">
+      <div class="notification-header">
+        <span>Notifications</span>
+        <button class="window-control-btn" id="notifications-clear" style="border:1px solid rgba(148,163,184,0.4);font-size:16px;padding:4px 8px;" title="Clear all">🗑️</button>
+      </div>
+      <div id="notification-list"></div>
+    </div>
+    <div class="context-menu" id="context-menu">
+      <button data-context-action="wallpaper">Change wallpaper</button>
+      <button data-context-action="personalize">Personalize</button>
+      <button data-context-action="delete">Delete</button>
+    </div>
+    <div class="window roblox-loading" id="roblox-window" style="width:600px;height:400px;left:50%;top:50%;transform:translate(-50%,-50%);">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/roblox-icon.png" alt="Roblox Icon">
+          <span>Roblox Player</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="roblox-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="roblox-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content" style="display:flex;align-items:center;justify-content:center;padding:0;background:#000;">
+        <div id="roblox-loading-screen" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+          <img src="images/roblox-loading.png" alt="Roblox loading" style="max-width:100%;max-height:100%;display:block;">
+        </div>
+        <div id="roblox-main-content" style="display:none;width:100%;height:100%;flex-direction:column;gap:10px;padding:10px;">
+          <div style="font-size:13px;font-weight:600;">Games</div>
+          <div id="roblox-games-list" style="flex:1;overflow:auto;font-size:12px;color:var(--win11-text-muted);display:flex;flex-direction:column;gap:4px;">
+            <div data-roblox-game="Obby" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
+              Obby • Easy parkour
+            </div>
+            <div data-roblox-game="Tycoon" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
+              Tycoon • Build your empire
+            </div>
+            <div data-roblox-game="Doors" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
+              Doors • Horror experience
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="roblox-join-btn" class="browser-btn primary">Join selected</button>
+            <span id="roblox-status" style="font-size:12px;color:var(--win11-text-muted);">Select a game to join.</span>
+          </div>
+          <div id="roblox-log" style="font-size:11px;color:var(--win11-text-muted);max-height:80px;overflow:auto;border-top:1px solid rgba(148,163,184,0.35);padding-top:4px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="window resizable" id="edge-window" style="width:855px;height:695px;">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/edge-icon.png" alt="Edge Icon">
+          <span>Microsoft Edge</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="edge-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="edge-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="browser-toolbar">
+          <input id="edge-url" type="text" placeholder="Enter URL or search" class="browser-input">
+          <button class="browser-btn primary" id="edge-go">Go</button>
+          <button class="browser-btn" id="edge-open-real">Open real</button>
+        </div>
+        <div class="browser-status" id="edge-status"></div>
+        <iframe id="edge-iframe" src="https://www.bing.com/search?q=windows+11+news" style="width: 100%; height: calc(100% - 60px); border: none; border-radius: 12px; background: #020617;"></iframe>
+      </div>
+    </div>
+    <div class="window" id="calculator-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/calculator-icon.png" alt="Calculator Icon">
+          <span>Calculator</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="calculator-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="calculator-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" id="calc-display" disabled class="calc-display" style="flex:1;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <button data-calc="m+" style="padding:4px 8px;font-size:11px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#e5e7eb;cursor:pointer;">M+</button>
+            <button data-calc="m-" style="padding:4px 8px;font-size:11px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#e5e7eb;cursor:pointer;">M-</button>
+            <button data-calc="mr" style="padding:4px 8px;font-size:11px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#e5e7eb;cursor:pointer;">MR</button>
+          </div>
+        </div>
+        <div style="max-height:80px;overflow-y:auto;margin-bottom:8px;padding:6px;background:rgba(15,23,42,0.5);border-radius:6px;font-size:11px;color:var(--win11-text-muted);" id="calc-history"></div>
+        <div class="calculator-grid" id="calculator-grid">
+          <button data-calc="7">7</button>
+          <button data-calc="8">8</button>
+          <button data-calc="9">9</button>
+          <button data-calc="+">+</button>
+          <button data-calc="4">4</button>
+          <button data-calc="5">5</button>
+          <button data-calc="6">6</button>
+          <button data-calc="-">-</button>
+          <button data-calc="1">1</button>
+          <button data-calc="2">2</button>
+          <button data-calc="3">3</button>
+          <button data-calc="*">&times;</button>
+          <button data-calc="0">0</button>
+          <button data-calc=".">.</button>
+          <button data-calc="clear">C</button>
+          <button data-calc="/">÷</button>
+          <button class="calc-equals" data-calc="equals">=</button>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="notepad-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/notepad-icon.png" alt="Notepad Icon">
+          <span>Notepad</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="notepad-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="notepad-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button id="notepad-save" style="padding:4px 10px;font-size:11px;background:rgba(37,99,235,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#fff;cursor:pointer;">Save</button>
+          <button id="notepad-open" style="padding:4px 10px;font-size:11px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#e5e7eb;cursor:pointer;">Open</button>
+          <button id="notepad-new" style="padding:4px 10px;font-size:11px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.5);border-radius:6px;color:#e5e7eb;cursor:pointer;">New</button>
+        </div>
+        <textarea class="notepad-textarea" id="notepad-textarea" placeholder="Type your notes here..."></textarea>
+      </div>
+    </div>
+    <div class="window" id="explorer-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/start-icon.png" alt="Explorer Icon">
+          <span>File Explorer</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="explorer-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="explorer-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="explorer-layout">
+          <div class="explorer-sidebar" id="explorer-sidebar"></div>
+          <div class="explorer-main">
+            <div class="explorer-toolbar">
+              <button id="explorer-btn-docs">Open Documents</button>
+            </div>
+            <div class="explorer-path" id="explorer-path"></div>
+            <ul class="explorer-list" id="explorer-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="settings-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/settings-icon.png" alt="Settings Icon">
+          <span>Settings</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="settings-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="settings-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="settings-section-title">Personalization</div>
+        <div class="settings-row">
+          <span>Wallpaper</span>
+          <button id="settings-wallpaper-btn" style="padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.6); background: rgba(15, 23, 42, 0.9); color: #e5e7eb; cursor: pointer; font-size: 12px;">Change...</button>
+        </div>
+        <div class="settings-row">
+          <span>Theme</span>
+          <select id="settings-theme" style="padding:4px 8px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.6);border-radius:6px;color:#e5e7eb;font-size:12px;">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <span>Accent Color</span>
+          <input type="color" id="settings-accent" value="#2563eb" style="width:40px;height:24px;border:1px solid rgba(148,163,184,0.6);border-radius:6px;cursor:pointer;">
+        </div>
+        <div class="settings-section-title" style="margin-top: 8px;">System</div>
+        <div class="settings-row">
+          <span>Sound on boot</span>
+          <div class="bios-toggle" id="settings-toggle-sound" data-on="true">
+            <div class="bios-toggle-thumb"></div>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span>Animations</span>
+          <div class="bios-toggle" id="settings-toggle-animations" data-on="true">
+            <div class="bios-toggle-thumb"></div>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span>Use Win-key hotkeys</span>
+          <div class="bios-toggle" id="settings-toggle-win-hotkeys" data-on="false">
+            <div class="bios-toggle-thumb"></div>
+          </div>
+        </div>
+        <div class="settings-section-title" style="margin-top: 8px;">Hotkeys (Ctrl+Alt+Key)</div>
+        <div class="settings-row">
+          <span>File Explorer</span>
+          <input id="hotkey-explorer" type="text" maxlength="1" value="E" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Settings</span>
+          <input id="hotkey-settings" type="text" maxlength="1" value="I" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Quick Settings</span>
+          <input id="hotkey-quick" type="text" maxlength="1" value="A" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Notifications</span>
+          <input id="hotkey-notifications" type="text" maxlength="1" value="N" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Task Manager</span>
+          <input id="hotkey-taskmanager" type="text" maxlength="1" value="T" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Calculator</span>
+          <input id="hotkey-calculator" type="text" maxlength="1" value="C" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Notepad</span>
+          <input id="hotkey-notepad" type="text" maxlength="1" value="N" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Photos</span>
+          <input id="hotkey-photos" type="text" maxlength="1" value="P" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-row">
+          <span>Microsoft Edge</span>
+          <input id="hotkey-edge" type="text" maxlength="1" value="B" style="width:32px;text-align:center;font-size:12px;background:rgba(15,23,42,0.9);border-radius:6px;border:1px solid rgba(148,163,184,0.6);color:#e5e7eb;">
+        </div>
+        <div class="settings-section-title" style="margin-top: 8px;">System Hotkeys</div>
+        <div class="settings-row">
+          <span>Alt+Tab (Window Switching)</span>
+          <span style="color:var(--win11-text-muted);font-size:11px;">Fixed</span>
+        </div>
+        <div class="settings-row">
+          <span>F2/Del (BIOS Setup)</span>
+          <span style="color:var(--win11-text-muted);font-size:11px;">Fixed</span>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="about-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/windows-logo.png" alt="About Icon">
+          <span>About this PC</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="about-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="about-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <h3 style="margin-top: 0;">Windows 11 Simulator</h3>
+        <div class="about-list">
+          <div>Edition: Windows 11 Virtual Experience</div>
+          <div>Version: 23H2 (Simulated)</div>
+          <div>Processor: Virtual 8-Core CPU</div>
+          <div>Installed RAM: 16.0 GB (simulated)</div>
+          <div>System type: 64-bit OS, x64-based processor</div>
+          <div>Pen and touch: Simulation only</div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="photos-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/photos-icon.png" alt="Photos Icon">
+          <span>Photos</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="photos-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="photos-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="photo-viewer">
+          <div class="photo-preview">
+            <img id="photo-preview" src="https://wallpapercave.com/wp/wp9631080.jpg" alt="Preview">
+          </div>
+          <div class="photo-grid" id="photo-grid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="weather-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/weather-icon.png" alt="Weather Icon">
+          <span>Weather</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="weather-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="weather-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="weather-panel">
+          <div class="weather-hero">
+            <div>
+              <h3 id="weather-city">Kyiv</h3>
+              <span id="weather-status">Partly cloudy</span>
+            </div>
+            <div class="weather-temp" id="weather-temp">22°</div>
+          </div>
+          <div class="weather-forecast" id="weather-forecast"></div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="wallpaper-changer">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/start-icon.png" alt="Wallpaper Icon">
+          <span>Wallpaper Changer</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="wallpaper-changer">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="wallpaper-changer">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="wallpaper-preview" id="wallpaper-preview"></div>
+      </div>
+    </div>
+    <div class="window" id="bitlocker-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/bitlocker-icon.svg" alt="BitLocker Icon">
+          <span>BitLocker Drive Encryption</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="bitlocker-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="bitlocker-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <p style="margin-top:0;font-size:13px;color:var(--win11-text-muted);">
+          Enter the recovery key for this drive. If you don't have it, see "More options" to learn where to find it.
+        </p>
+        <input id="bitlocker-key-input" type="text" placeholder="Enter 48-digit recovery key" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.6);background:rgba(15,23,42,0.9);color:#e5e7eb;font-size:13px;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button id="bitlocker-unlock-btn" class="browser-btn primary">Unlock</button>
+          <button id="bitlocker-more-btn" class="browser-btn">More options</button>
+          <button id="bitlocker-skip-btn" class="browser-btn">Skip</button>
+        </div>
+        <div id="bitlocker-status" style="font-size:12px;color:var(--win11-text-muted);"></div>
+      </div>
+    </div>
+    <div class="window" id="taskmgr-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/taskmgr-icon.svg" alt="Task Manager Icon">
+          <span>Task Manager</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="taskmgr-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="taskmgr-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content" style="display:flex;flex-direction:column;gap:6px;height:100%;">
+        <div style="display:flex;gap:8px;align-items:center;font-size:12px;border-bottom:1px solid rgba(148,163,184,0.35);padding-bottom:6px;">
+          <button id="taskmgr-refresh-btn" class="browser-btn">Refresh</button>
+          <button id="taskmgr-end-task-btn" class="browser-btn">End task</button>
+          <span style="color:var(--win11-text-muted);margin-left:auto;">Processes: <span id="taskmgr-process-count">0</span></span>
+        </div>
+        <div style="flex:1;overflow:auto;border-radius:8px;border:1px solid rgba(148,163,184,0.35);">
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <thead style="position:sticky;top:0;background:rgba(15,23,42,0.98);z-index:1;">
+              <tr>
+                <th style="text-align:left;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);cursor:pointer;">Name</th>
+                <th style="text-align:right;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);cursor:pointer;">CPU %</th>
+                <th style="text-align:right;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);cursor:pointer;">Memory</th>
+                <th style="text-align:right;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);cursor:pointer;">Disk</th>
+                <th style="text-align:right;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);cursor:pointer;">Network</th>
+                <th style="text-align:left;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,0.35);">Status</th>
+              </tr>
+            </thead>
+            <tbody id="taskmgr-process-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="defender-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/defender-icon.svg" alt="Defender Icon">
+          <span>Windows Security</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="defender-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="defender-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+          <div>
+            <div>Status: <span id="defender-status">No recent scans</span></div>
+            <div style="font-size:12px;color:var(--win11-text-muted);">Keep your device protected with simulated scans.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="defender-quick-btn" class="browser-btn primary">Quick scan</button>
+            <button id="defender-full-btn" class="browser-btn">Full scan</button>
+          </div>
+          <div id="defender-progress" style="font-size:12px;color:var(--win11-text-muted);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="power-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/power-icon.svg" alt="Power Icon">
+          <span>Power &amp; Battery</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="power-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="power-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content">
+        <div class="settings-section-title">Power mode</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="browser-btn" data-power-scheme="Balanced">Balanced</button>
+          <button class="browser-btn" data-power-scheme="High performance">High performance</button>
+          <button class="browser-btn" data-power-scheme="Battery saver">Battery saver</button>
+        </div>
+        <div class="settings-section-title">Recent power events</div>
+        <div id="power-events" style="font-size:12px;color:var(--win11-text-muted);max-height:120px;overflow:auto;"></div>
+      </div>
+    </div>
+    <div class="window" id="sysinfo-window">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/about-icon.svg" alt="System Info Icon">
+          <span>System Information</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="sysinfo-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="sysinfo-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content" style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
+        <div style="font-size:12px;color:var(--win11-text-muted);border-right:1px solid rgba(148,163,184,0.35);padding-right:8px;">
+          <div data-sysinfo-section="Summary" style="cursor:pointer;margin-bottom:4px;font-weight:600;">Summary</div>
+          <div data-sysinfo-section="Motherboard" style="cursor:pointer;margin-bottom:2px;">Motherboard</div>
+          <div data-sysinfo-section="CPU" style="cursor:pointer;margin-bottom:2px;">CPU</div>
+          <div data-sysinfo-section="Memory" style="cursor:pointer;margin-bottom:2px;">Memory</div>
+          <div data-sysinfo-section="Storage" style="cursor:pointer;margin-bottom:2px;">Storage</div>
+          <div data-sysinfo-section="GPU" style="cursor:pointer;margin-bottom:2px;">GPU</div>
+        </div>
+        <div id="sysinfo-details" style="font-size:12px;color:var(--win11-text-muted);"></div>
+      </div>
+    </div>
+    <div class="window" id="tlauncher-window" style="width:700px;height:500px;">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/tlauncher-icon.png" alt="TLauncher Icon">
+          <span>TLauncher</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="tlauncher-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="tlauncher-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content" style="padding:0;display:flex;align-items:center;justify-content:center;background:#000;">
+        <div id="tlauncher-main" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
+          <img src="images/tlauncher-main.png" alt="TLauncher" style="max-width:100%;max-height:100%;object-fit:contain;">
+          <button id="tlauncher-login-btn" style="position:absolute;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 30px;background:rgba(37,99,235,0.9);border:1px solid rgba(148,163,184,0.6);border-radius:8px;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Войти</button>
+        </div>
+        <div id="tlauncher-minecraft-menu" style="width:100%;height:100%;display:none;align-items:center;justify-content:center;">
+          <img src="images/minecraft-menu.png" alt="Minecraft Menu" style="max-width:100%;max-height:100%;object-fit:contain;">
+        </div>
+      </div>
+    </div>
+    <div class="window geometrydash-loading" id="geometrydash-window" style="width:600px;height:400px;left:50%;top:50%;transform:translate(-50%,-50%);">
+      <div class="window-header">
+        <div class="window-title">
+          <img src="images/geometrydash-icon.svg" alt="Geometry Dash Icon">
+          <span>Geometry Dash</span>
+        </div>
+        <div class="window-controls">
+          <button class="window-control-btn" data-action="minimize" data-window="geometrydash-window">—</button>
+          <button class="window-control-btn close" data-action="close" data-window="geometrydash-window">✕</button>
+        </div>
+      </div>
+      <div class="window-content" style="display:flex;align-items:center;justify-content:center;padding:0;background:#000;">
+        <div id="geometrydash-loading-screen" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+          <img src="images/geometrydash-loading.png" alt="Geometry Dash loading" style="max-width:100%;max-height:100%;display:block;">
+        </div>
+        <div id="geometrydash-menu" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">
+          <img src="images/geometrydash-menu.png" alt="Geometry Dash Menu" style="max-width:100%;max-height:100%;object-fit:contain;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <script type="module" src="scripts/main.js"></script>
+
+</body>
+</html>
