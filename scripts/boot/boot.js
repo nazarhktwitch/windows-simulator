@@ -13,7 +13,7 @@ function playSound(src, volume = 0.5) {
 }
 
 const BootPhases = [
-  'Preparing Windows 11 experience...',
+  'Preparing Windows 11...',
   'Loading virtual desktop shell...',
   'Starting system services...',
   'Almost there...'
@@ -94,6 +94,7 @@ export const Boot = {
     this.bootScreen = document.getElementById('windows-boot');
     this.desktop = document.getElementById('windows-desktop');
     this.bootStatus = document.getElementById('boot-status');
+    this.bootMemoryStatus = document.getElementById('boot-memory-status');
     this.fastBootToggle = document.getElementById('bios-toggle-fast-boot');
     this.biosLog = document.getElementById('bios-log');
     this.biosLogReady = false;
@@ -119,9 +120,18 @@ export const Boot = {
 
   bindSetupControls() {
     if (this.fastBootToggle) {
+      const savedFastBoot = CoreState.config.fastBoot !== undefined ? CoreState.config.fastBoot : true;
+      this.fastBootToggle.setAttribute('data-on', String(savedFastBoot));
+      CoreState.config.fastBoot = savedFastBoot;
+      const delayLabel = document.getElementById('bios-boot-delay');
+      if (delayLabel) {
+        delayLabel.textContent = savedFastBoot ? 'Fast' : 'Memory test';
+      }
+      if (this.biosAdvFastBoot) {
+        this.biosAdvFastBoot.textContent = savedFastBoot ? 'Enabled' : 'Disabled';
+      }
       this.fastBootToggle.addEventListener('click', () => {
         const current = this.fastBootToggle.getAttribute('data-on') === 'true';
-        const delayLabel = document.getElementById('bios-boot-delay');
         this.fastBootToggle.setAttribute('data-on', String(!current));
         CoreState.config.fastBoot = !current;
         if (CoreState.config.fastBoot) {
@@ -131,10 +141,26 @@ export const Boot = {
           if (delayLabel) delayLabel.textContent = 'Fast';
         } else {
           CoreState.config.splashDurationMs = 2600;
-          CoreState.config.bootDelayMs = 16000;
-          CoreState.config.bootDurationMs = 9000;
-          if (delayLabel) delayLabel.textContent = 'Normal';
+          CoreState.config.bootDelayMs = 18000;
+          CoreState.config.bootDurationMs = 11000;
+          if (delayLabel) delayLabel.textContent = 'Memory test';
         }
+        CoreState.bios.fastBoot = CoreState.config.fastBoot;
+        CoreState.bios.powerFeatures.fastBoot = CoreState.config.fastBoot;
+        this.saveBiosSettings();
+      });
+    }
+
+    // Generic BIOS toggle handling so every BIOS toggle reacts reliably to clicks
+    const biosSetupRoot = this.biosSetup;
+    if (biosSetupRoot) {
+      biosSetupRoot.addEventListener('click', (event) => {
+        const toggle = event.target.closest('.bios-toggle');
+        if (!toggle) return;
+        const isFastBoot = toggle.id === 'bios-toggle-fast-boot';
+        if (isFastBoot) return; // уже обработано выше
+        const current = toggle.getAttribute('data-on') === 'true';
+        toggle.setAttribute('data-on', String(!current));
       });
     }
 
@@ -419,6 +445,9 @@ export const Boot = {
     if (this.bootStatus) {
       this.bootStatus.textContent = BootPhases[phase] || BootPhases[0];
     }
+    if (this.bootMemoryStatus) {
+      this.bootMemoryStatus.textContent = '';
+    }
     this.bootTicker = setInterval(() => {
       phase = (phase + 1) % BootPhases.length;
       if (this.bootStatus) {
@@ -426,6 +455,25 @@ export const Boot = {
       }
     }, 1600);
     const duration = fromSetup ? CoreState.config.bootDurationMs * 0.7 : CoreState.config.bootDurationMs;
+
+    // When Fast Boot is disabled, simulate a short extended memory test
+    if (!CoreState.config.fastBoot && this.bootMemoryStatus) {
+      let currentProgress = 0;
+      const totalSteps = Math.floor(duration / 200);
+      const targetProgress = 100;
+      const timer = setInterval(() => {
+        if (currentProgress >= targetProgress) {
+          clearInterval(timer);
+          this.bootMemoryStatus.textContent = 'Extended memory test completed successfully.';
+          return;
+        }
+        const randomIncrement = Math.random() * (targetProgress / totalSteps * 2);
+        currentProgress = Math.min(targetProgress, currentProgress + randomIncrement);
+        const clamped = Math.round(currentProgress);
+        this.bootMemoryStatus.textContent = `Performing extended memory test: ${clamped}%`;
+      }, 200);
+    }
+
     setTimeout(() => this.showDesktop(), duration);
   },
 
@@ -641,6 +689,7 @@ export const Boot = {
       try {
         // Update CoreState.bios with current settings
         CoreState.bios.fastBoot = CoreState.config.fastBoot;
+        CoreState.bios.powerFeatures.fastBoot = CoreState.config.fastBoot;
         CoreState.bios.bootDelay = CoreState.config.fastBoot ? 'Fast' : 'Normal';
         CoreState.bios.secureBoot = VendorProfile.security.secureBoot;
         CoreState.bios.tpmEnabled = true;
@@ -666,7 +715,11 @@ export const Boot = {
         const raw = window.localStorage.getItem('win11.bios.settings');
         if (raw) {
           const settings = JSON.parse(raw);
-          if (settings.fastBoot !== undefined) CoreState.config.fastBoot = settings.fastBoot;
+          if (settings.fastBoot !== undefined) {
+            CoreState.config.fastBoot = settings.fastBoot;
+            CoreState.bios.fastBoot = settings.fastBoot;
+            CoreState.bios.powerFeatures.fastBoot = settings.fastBoot;
+          }
           if (settings.bootOrder) CoreState.boot.order = settings.bootOrder;
           if (settings.splashDurationMs) CoreState.config.splashDurationMs = settings.splashDurationMs;
           if (settings.bootDelayMs) CoreState.config.bootDelayMs = settings.bootDelayMs;

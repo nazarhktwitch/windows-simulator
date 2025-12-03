@@ -1,9 +1,19 @@
+function getCurrentBiosDate() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const year = now.getFullYear();
+  return `${month}/${day}/${year}`;
+}
+
 export const VendorProfile = {
   board: {
     vendor: 'Virtual Gaming Inc.',
     model: 'VG-ROG X570-E',
     biosVersion: '3402',
-    biosDate: '01/12/2025'
+    get biosDate() {
+      return getCurrentBiosDate();
+    }
   },
   cpu: {
     name: 'AMD Ryzen 7 5800X',

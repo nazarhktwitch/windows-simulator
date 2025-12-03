@@ -5,9 +5,10 @@ import {
   loadDesktopLayout,
   saveDesktopLayout,
   pushSystemEvent,
-  generateProcessList
+  generateProcessList,
+  saveUserConfig
 } from '../core/state.js';
-import { readDirByExplorerPath } from '../core/fs.js';
+import { readDirByExplorerPath, writeFileToFolder, readFileMeta, syncPhotosFolder } from '../core/fs.js';
 import { AppRegistry, findApp } from '../apps/apps.js';
 function playSound(src, volume = 0.5) {
   if (!CoreState.config.soundOnBoot) return;
@@ -25,7 +26,6 @@ let contextTarget = null;
 let wallpaperPage = 0;
 let winKeyActive = false;
 let winKeyUsed = false;
-let robloxIntroPlayed = false;
 
 const DOM = {};
 
@@ -46,15 +46,137 @@ export const Shell = {
     this.setupDesktopIcons();
     this.loadWallpapers();
     this.initExplorer();
-    this.initPhotoViewer();
+    this.initPhotoViewer().catch(() => {});
     this.initWeatherWidget();
     this.initQuickSettings();
     this.initNotifications(true);
     this.initHotkeys();
     this.initSystemUtilities();
     this.initGameLaunchers();
+    this.initEaglerCraft();
+    this.loadTheme();
+    this.loadWallpaper();
     this.updateClock();
     setInterval(() => this.updateClock(), 1000);
+  },
+  
+  loadWallpaper() {
+    if (CoreState.config.wallpaper) {
+      DOM.desktop.style.backgroundImage = `url('${CoreState.config.wallpaper}')`;
+    } else {
+      DOM.desktop.style.backgroundImage = `url('wallpapers/wallpaper2.png')`;
+      CoreState.config.wallpaper = 'wallpapers/wallpaper2.png';
+    }
+  },
+
+  loadTheme() {
+    const theme = CoreState.config.theme || 'dark';
+    this.applyTheme(theme);
+    const themeSelect = document.getElementById('settings-theme');
+    if (themeSelect) themeSelect.value = theme;
+    const accentColor = CoreState.config.accentColor || '#2563eb';
+    document.documentElement.style.setProperty('--win11-accent', accentColor);
+    document.documentElement.style.setProperty('--win11-accent-soft', `${accentColor}59`);
+    const accentInput = document.getElementById('settings-accent');
+    if (accentInput) accentInput.value = accentColor;
+  },
+
+  applyTheme(theme) {
+    theme = 'dark';
+    CoreState.config.theme = 'dark';
+    document.body.setAttribute('data-theme', theme);
+    const root = document.documentElement;
+    const accentColor = CoreState.config.accentColor || '#2563eb';
+    
+    root.style.setProperty('--win11-accent', accentColor);
+    root.style.setProperty('--win11-accent-soft', `${accentColor}59`);
+    
+    if (!CoreState.config.animations) {
+      root.style.setProperty('--window-animation', 'none');
+    } else {
+      root.style.setProperty('--window-animation', 'window-in 130ms ease-out');
+    }
+    
+    root.style.setProperty('--win11-bg', '#020617');
+    root.style.setProperty('--win11-taskbar', 'rgba(15, 23, 42, 0.85)');
+    root.style.setProperty('--win11-glass', 'rgba(15, 23, 42, 0.75)');
+    root.style.setProperty('--win11-border', 'rgba(148, 163, 184, 0.4)');
+    root.style.setProperty('--win11-text', '#e5e7eb');
+    root.style.setProperty('--win11-text-muted', '#9ca3af');
+    root.style.setProperty('--win11-window-bg', 'rgba(15, 23, 42, 0.98)');
+    root.style.setProperty('--win11-text-inverse', '#000000');
+    
+    document.querySelectorAll('.window').forEach(win => {
+      win.style.background = `var(--win11-window-bg, linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.94)))`;
+      win.style.color = 'var(--win11-text)';
+    });
+
+    document.querySelectorAll('.window-header').forEach(header => {
+      header.style.background = `radial-gradient(circle at top left, ${accentColor}4d, var(--win11-glass))`;
+      header.style.color = 'var(--win11-text)';
+    });
+    
+    if (DOM.startMenu) {
+      DOM.startMenu.style.color = 'var(--win11-text)';
+    }
+    
+    if (DOM.notificationCenter) {
+      DOM.notificationCenter.style.color = 'var(--win11-text)';
+    }
+    
+    if (DOM.quickSettingsPanel) {
+      DOM.quickSettingsPanel.style.color = 'var(--win11-text)';
+    }
+    
+    if (DOM.desktop) {
+      DOM.desktop.style.color = 'var(--win11-text)';
+    }
+    
+    if (DOM.explorerSidebar) {
+      DOM.explorerSidebar.style.color = 'var(--win11-text)';
+    }
+    if (DOM.explorerList) {
+      DOM.explorerList.style.color = 'var(--win11-text)';
+    }
+    
+    setTimeout(() => {
+      const textColor = '#e5e7eb';
+      const textSelectors = [
+        'div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'button', 'input', 'textarea', 'select', 'option',
+        'label', 'td', 'th', 'li', 'a',
+        '.start-app', '.taskbar-button', '.window-control-btn',
+        '.notification-item-title', '.notification-item-time',
+        '.quick-settings-toggle',
+        '.explorer-entry', '.entry-name', '.entry-meta',
+        '.photo-thumb', '.weather-card', '.calc-display',
+        '.notepad-textarea', '#edge-url',
+        '.settings-section-title', '.settings-option-label',
+        '.window-content', '.window-header', '.start-menu',
+        '.notification-center', '.quick-settings-panel',
+        '.explorer-sidebar', '.explorer-list', '.explorer-toolbar',
+        '.explorer-path', '.desktop-icon', '.context-menu'
+      ];
+      
+      textSelectors.forEach(selector => {
+        document.querySelectorAll(selector).forEach(el => {
+          if (el.closest('.bios-screen, .bios-setup, .bios-content')) {
+            return;
+          }
+          if (!el.style.color || el.style.color.includes('var(') || el.style.color === '') {
+            el.style.color = textColor;
+          }
+        });
+      });
+
+      document.querySelectorAll('input[type="text"], input[type="search"], textarea').forEach(el => {
+        if (el.closest('.bios-screen, .bios-setup')) {
+          return;
+        }
+        el.style.color = textColor;
+        el.style.backgroundColor = 'rgba(15, 23, 42, 0.9)';
+      });
+    }, 100);
   },
 
   bindDom() {
@@ -81,6 +203,11 @@ export const Shell = {
     DOM.startFooter = document.querySelector('.start-footer');
     DOM.shutdownOverlay = document.getElementById('shutdown-overlay');
     DOM.powerOnButton = document.getElementById('power-on-button');
+    DOM.modalOverlay = document.getElementById('modal-overlay');
+    DOM.modalDialog = document.getElementById('modal-dialog');
+    DOM.modalMessage = document.getElementById('modal-message');
+    DOM.modalPrimaryBtn = document.getElementById('modal-primary-btn');
+    DOM.modalSecondaryBtn = document.getElementById('modal-secondary-btn');
     DOM.photoGrid = document.getElementById('photo-grid');
     DOM.photoPreview = document.getElementById('photo-preview');
     DOM.weatherForecast = document.getElementById('weather-forecast');
@@ -93,10 +220,6 @@ export const Shell = {
     DOM.defenderStatus = document.getElementById('defender-status');
     DOM.defenderProgress = document.getElementById('defender-progress');
     DOM.sysinfoDetails = document.getElementById('sysinfo-details');
-    DOM.robloxStatus = document.getElementById('roblox-status');
-    DOM.robloxLog = document.getElementById('roblox-log');
-    DOM.tlauncherStatus = document.getElementById('tlauncher-status');
-    DOM.tlauncherLog = document.getElementById('tlauncher-log');
     DOM.geometryStatus = document.getElementById('geometrydash-status');
     DOM.geometryLog = document.getElementById('geometrydash-log');
     if (DOM.powerOnButton) {
@@ -108,25 +231,6 @@ export const Shell = {
     }
   },
 
-  startRobloxIntro() {
-    const loadingScreen = document.getElementById('roblox-loading-screen');
-    const mainContent = document.getElementById('roblox-main-content');
-    const robloxWindow = document.getElementById('roblox-window');
-    if (!loadingScreen || !mainContent || !robloxWindow) return;
-    
-    loadingScreen.style.display = 'flex';
-    mainContent.style.display = 'none';
-    robloxWindow.classList.add('roblox-loading');
-    
-    setTimeout(() => {
-      loadingScreen.style.display = 'none';
-      mainContent.style.display = 'flex';
-      robloxWindow.classList.remove('roblox-loading');
-      if (DOM.robloxStatus) {
-        DOM.robloxStatus.textContent = 'Select a game to join.';
-      }
-    }, 4000);
-  },
 
   renderStartMenu() {
     DOM.startGrid.innerHTML = '';
@@ -191,10 +295,38 @@ export const Shell = {
       const btn = event.target.closest('button');
       if (!btn) return;
       const action = btn.dataset.contextAction;
-      if (action === 'wallpaper') {
-        this.openApp('Wallpaper Changer');
+      if (action === 'view') {
+        this.pushNotification({ title: 'Desktop', message: 'View options', time: 'Now' });
+      } else if (action === 'sort') {
+        this.pushNotification({ title: 'Desktop', message: 'Sort options', time: 'Now' });
+      } else if (action === 'refresh') {
+        this.pushNotification({ title: 'Desktop', message: 'Desktop refreshed', time: 'Now' });
+      } else if (action === 'paste' || action === 'paste-shortcut') {
+        this.pushNotification({ title: 'Desktop', message: 'No items to paste', time: 'Now' });
+      } else if (action === 'new') {
+        this.pushNotification({ title: 'Desktop', message: 'New item options', time: 'Now' });
+      } else       if (action === 'display-settings') {
+        this.openApp('Settings');
+        setTimeout(() => {
+          const settingsContent = document.querySelector('#settings-window .window-content');
+          if (settingsContent) {
+            const allSections = settingsContent.querySelectorAll('.settings-section-title');
+            if (allSections.length > 0) {
+              allSections[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
+        }, 200);
       } else if (action === 'personalize') {
         this.openApp('Settings');
+        setTimeout(() => {
+          const settingsContent = document.querySelector('#settings-window .window-content');
+          if (settingsContent) {
+            const personalizeSection = Array.from(settingsContent.querySelectorAll('.settings-section-title')).find(el => el.textContent.includes('Personalization'));
+            if (personalizeSection) {
+              personalizeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
+        }, 200);
       } else if (action === 'delete') {
         this.deleteDesktopItem();
       }
@@ -211,6 +343,8 @@ export const Shell = {
         this.minimizeWindow(windowId);
       } else if (actionBtn.dataset.action === 'close') {
         this.closeWindow(windowId);
+      } else if (actionBtn.dataset.action === 'maximize') {
+        this.toggleMaximizeWindow(windowId);
       }
     });
   },
@@ -240,6 +374,14 @@ export const Shell = {
     ['settings-toggle-sound', 'settings-toggle-animations', 'settings-toggle-win-hotkeys'].forEach((id) => {
       const toggle = document.getElementById(id);
       if (!toggle) return;
+      // Sync initial UI state from CoreState
+      if (id === 'settings-toggle-sound') {
+        toggle.setAttribute('data-on', String(CoreState.config.soundOnBoot));
+      } else if (id === 'settings-toggle-animations') {
+        toggle.setAttribute('data-on', String(CoreState.config.animations));
+      } else if (id === 'settings-toggle-win-hotkeys') {
+        toggle.setAttribute('data-on', String(CoreState.config.useWinKeyHotkeys));
+      }
       toggle.addEventListener('click', () => {
         const current = toggle.getAttribute('data-on') === 'true';
         toggle.setAttribute('data-on', String(!current));
@@ -251,12 +393,31 @@ export const Shell = {
         } else if (id === 'settings-toggle-win-hotkeys') {
           CoreState.config.useWinKeyHotkeys = !current;
         }
+        saveUserConfig();
       });
     });
 
     const wallpaperButton = document.getElementById('settings-wallpaper-btn');
     if (wallpaperButton) {
       wallpaperButton.addEventListener('click', () => this.openApp('Wallpaper Changer'));
+    }
+    const themeSelect = document.getElementById('settings-theme');
+    if (themeSelect) {
+      themeSelect.value = 'dark';
+      themeSelect.disabled = true;
+      themeSelect.title = 'Dark theme only';
+    }
+    const accentInput = document.getElementById('settings-accent');
+    if (accentInput) {
+      accentInput.value = CoreState.config.accentColor || '#2563eb';
+      accentInput.addEventListener('change', (e) => {
+        CoreState.config.accentColor = e.target.value;
+        document.documentElement.style.setProperty('--win11-accent', e.target.value);
+        document.documentElement.style.setProperty('--win11-accent-soft', `${e.target.value}59`);
+        this.applyTheme('dark');
+        saveUserConfig();
+        this.showRestartDialog('Accent color has been updated. Restart is recommended to apply changes to all windows.');
+      });
     }
 
     const fields = [
@@ -279,12 +440,14 @@ export const Shell = {
         const value = input.value.trim().charAt(0) || '';
         input.value = value.toUpperCase();
         CoreState.config.hotkeys[key] = value.toLowerCase();
+        saveUserConfig();
       });
       input.addEventListener('keydown', (e) => {
         if (e.key.length === 1) {
           e.preventDefault();
           input.value = e.key.toUpperCase();
           CoreState.config.hotkeys[key] = e.key.toLowerCase();
+          saveUserConfig();
         }
       });
     });
@@ -382,36 +545,7 @@ export const Shell = {
     });
   },
 
-  initTLauncher() {
-    const loginBtn = document.getElementById('tlauncher-login-btn');
-    const mainScreen = document.getElementById('tlauncher-main');
-    const minecraftMenu = document.getElementById('tlauncher-minecraft-menu');
-    if (!loginBtn || !mainScreen || !minecraftMenu) return;
-    if (loginBtn.dataset.bound) return;
-    loginBtn.dataset.bound = 'true';
-    loginBtn.addEventListener('click', () => {
-      mainScreen.style.display = 'none';
-      minecraftMenu.style.display = 'flex';
-    });
-  },
 
-  startGeometryDashIntro() {
-    const loadingScreen = document.getElementById('geometrydash-loading-screen');
-    const menu = document.getElementById('geometrydash-menu');
-    const geometrydashWindow = document.getElementById('geometrydash-window');
-    if (!loadingScreen || !menu || !geometrydashWindow) return;
-    
-    loadingScreen.style.display = 'flex';
-    menu.style.display = 'none';
-    geometrydashWindow.classList.add('geometrydash-loading');
-    
-    const delay = 2000 + Math.random() * 1000;
-    setTimeout(() => {
-      loadingScreen.style.display = 'none';
-      menu.style.display = 'flex';
-      geometrydashWindow.classList.remove('geometrydash-loading');
-    }, delay);
-  },
 
   bindNotepad() {
     const saveBtn = document.getElementById('notepad-save');
@@ -426,13 +560,28 @@ export const Shell = {
       const filename = prompt('Enter filename:', 'note.txt');
       if (filename) {
         localStorage.setItem(`notepad_${filename}`, text);
+        writeFileToFolder(
+          ['This PC', 'Local Disk (C:)', 'Users', 'NazarHK', 'Documents'],
+          {
+            name: filename,
+            size: `${Math.ceil(text.length / 1024)} KB`,
+            content: text
+          }
+        );
         pushSystemEvent('Notepad', 'Information', 2001, `File "${filename}" saved.`);
       }
     });
     openBtn.addEventListener('click', () => {
       const filename = prompt('Enter filename to open:', 'note.txt');
       if (filename) {
-        const text = localStorage.getItem(`notepad_${filename}`);
+        let text = localStorage.getItem(`notepad_${filename}`);
+        if (text === null) {
+          const docsPath = ['This PC', 'Local Disk (C:)', 'Users', 'NazarHK', 'Documents'];
+          const fileMeta = readFileMeta(docsPath, filename);
+          if (fileMeta && fileMeta.content) {
+            text = fileMeta.content;
+          }
+        }
         if (text !== null) {
           textarea.value = text;
           pushSystemEvent('Notepad', 'Information', 2002, `File "${filename}" opened.`);
@@ -472,7 +621,6 @@ export const Shell = {
   },
 
   attachDragHandlers(win) {
-    if (win.classList.contains('roblox-loading') || win.classList.contains('geometrydash-loading')) return;
     const header = win.querySelector('.window-header');
     if (!header) return;
     let isDragging = false;
@@ -576,6 +724,8 @@ export const Shell = {
 
   changeWallpaper(url, wallpaperName = null) {
     DOM.desktop.style.backgroundImage = `url('${url}')`;
+    CoreState.config.wallpaper = url;
+    saveUserConfig();
     this.pushNotification({
       title: 'Personalization',
       message: 'Wallpaper updated successfully.',
@@ -635,17 +785,24 @@ export const Shell = {
             this.openApp('Notepad');
             const area = document.querySelector('#notepad-window .notepad-textarea');
             if (area) {
-              area.value = `Opened file: ${name}\n\n(This is simulated content.)`;
+              const fileContent = readFileMeta(path, name);
+              if (fileContent && fileContent.content) {
+                area.value = fileContent.content;
+              } else {
+                area.value = `Opened file: ${name}\n\nContent loaded from file system.`;
+              }
             }
-          } else if (name.toLowerCase().match(/\.(jpg|jpeg|png)$/)) {
+          } else if (name.toLowerCase().match(/\.(jpg|jpeg|png|gif)$/)) {
             this.openApp('Photos');
             if (DOM.photoPreview) {
-              DOM.photoPreview.src = WallpaperCatalog[0]?.url || DOM.photoPreview.src;
+              const photoUrl = `images/photos/${name}`;
+              DOM.photoPreview.src = photoUrl;
+              this.initPhotoViewer().catch(() => {});
             }
           }
           this.pushNotification({
             title: 'File Explorer',
-            message: `${entry.name} opened (simulated).`,
+            message: `${entry.name} opened.`,
             time: 'Now'
           });
         }
@@ -667,6 +824,7 @@ export const Shell = {
     slider.addEventListener('input', (event) => {
       CoreState.quickSettings.brightness = Number(event.target.value) / 100;
       this.applyDisplayEffects();
+      saveUserConfig();
     });
     this.renderQuickSettings();
     this.applyDisplayEffects();
@@ -722,9 +880,9 @@ export const Shell = {
 
   initSystemUtilities() {
     if (!CoreState.systemLogs.events.length) {
-      pushSystemEvent('System', 'Information', 1000, 'Simulator boot sequence completed.');
-      pushSystemEvent('Application', 'Information', 2001, 'Windows Defender is running with real-time protection (simulated).');
-      pushSystemEvent('Security', 'Warning', 3004, 'BitLocker is not configured for all drives.');
+      pushSystemEvent('System', 'Information', 1000, 'Windows boot completed successfully.');
+      pushSystemEvent('Application', 'Information', 2001, 'Windows Defender is running with real-time protection.');
+      pushSystemEvent('Security', 'Information', 3004, 'BitLocker Drive Encryption is available.');
     }
 
     if (!CoreState.taskManager.processes.length) {
@@ -739,16 +897,6 @@ export const Shell = {
       tmRefresh.addEventListener('click', () => {
         generateProcessList();
         this.renderTaskManager();
-      });
-    }
-    const tmEndTask = document.getElementById('taskmgr-end-task-btn');
-    if (tmEndTask) {
-      tmEndTask.addEventListener('click', () => {
-        this.pushNotification({
-          title: 'Task Manager',
-          message: 'End task functionality is simulated.',
-          time: 'Now'
-        });
       });
     }
 
@@ -791,11 +939,11 @@ export const Shell = {
         }
         CoreState.bitlocker.enabled = true;
         CoreState.bitlocker.lastPromptResult = 'unlocked';
-        bitStatus.textContent = 'Drive unlocked (simulated). You can now access encrypted data.';
-        pushSystemEvent('Security', 'Information', 3100, 'BitLocker recovery key accepted (simulated).');
+        bitStatus.textContent = 'Drive unlocked. You can now access encrypted data.';
+        pushSystemEvent('Security', 'Information', 3100, 'BitLocker recovery key accepted.');
         this.pushNotification({
           title: 'BitLocker',
-          message: 'Drive unlocked successfully (simulated).',
+          message: 'Drive unlocked successfully.',
           time: 'Now'
         });
       });
@@ -805,129 +953,95 @@ export const Shell = {
       });
       bitSkip.addEventListener('click', () => {
         CoreState.bitlocker.lastPromptResult = 'skipped';
-        bitStatus.textContent = 'You chose to skip BitLocker recovery (simulated). Some drives may remain locked.';
-        pushSystemEvent('Security', 'Warning', 3101, 'User skipped BitLocker recovery (simulated).');
+        bitStatus.textContent = 'You chose to skip BitLocker recovery. Some drives may remain locked.';
+        pushSystemEvent('Security', 'Warning', 3101, 'User skipped BitLocker recovery.');
       });
     }
 
   },
 
   initGameLaunchers() {
-    // Roblox
-    const robloxJoin = document.getElementById('roblox-join-btn');
-    const robloxGames = document.getElementById('roblox-games-list');
-    if (robloxJoin && robloxGames && DOM.robloxStatus && DOM.robloxLog) {
-      let selectedGame = null;
-      robloxGames.querySelectorAll('[data-roblox-game]').forEach((item) => {
-        item.addEventListener('click', () => {
-          robloxGames.querySelectorAll('[data-roblox-game]').forEach((n) => {
-            n.style.background = 'transparent';
-          });
-          item.style.background = 'rgba(37,99,235,0.28)';
-          selectedGame = item.dataset.robloxGame;
-          DOM.robloxStatus.textContent = `Ready to join "${selectedGame}".`;
-        });
-      });
-      robloxJoin.addEventListener('click', () => {
-        if (!selectedGame) {
-          DOM.robloxStatus.textContent = 'Select a game first.';
-          return;
-        }
-        const now = new Date().toLocaleTimeString();
-        const lines = [
-          `[${now}] Connecting to ROBLOX...`,
-          `[${now}] Joining: ${selectedGame}`,
-          `[${now}] Downloading map and assets...`
-        ];
-        DOM.robloxLog.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
-        DOM.robloxStatus.textContent = 'Connecting...';
-        pushSystemEvent('Application', 'Information', 4100, `Roblox joining game "${selectedGame}".`);
-        this.pushNotification({
-          title: 'Roblox Player',
-          message: `Joining ${selectedGame} (simulated).`,
-          time: 'Now'
-        });
+    const gdWindow = document.getElementById('geometrydash-window');
+    if (gdWindow) {
+      const loadingScreen = document.getElementById('geometrydash-loading-screen');
+      const menu = document.getElementById('geometrydash-menu');
+      if (loadingScreen && menu) {
         setTimeout(() => {
-          DOM.robloxStatus.textContent = 'In game (simulated).';
-          DOM.robloxLog.innerHTML += `<div>[${new Date().toLocaleTimeString()}] Joined successfully.</div>`;
-        }, 2500);
-      });
-    }
-
-    // TLauncher / Minecraft
-    const tlauncherPlay = document.getElementById('tlauncher-play-btn');
-    if (tlauncherPlay && DOM.tlauncherStatus && DOM.tlauncherLog) {
-      tlauncherPlay.addEventListener('click', () => {
-        DOM.tlauncherStatus.textContent = 'Downloading Minecraft 1.21.1...';
-        DOM.tlauncherLog.innerHTML = '';
-        const stamp = () => new Date().toLocaleTimeString();
-        const append = (msg) => {
-          DOM.tlauncherLog.innerHTML += `<div>[${stamp()}] ${msg}</div>`;
-          DOM.tlauncherLog.scrollTop = DOM.tlauncherLog.scrollHeight;
-        };
-        append('Resolving libraries and assets...');
-        pushSystemEvent('Application', 'Information', 4200, 'TLauncher started installing Minecraft 1.21.1.');
-        this.pushNotification({
-          title: 'TLauncher',
-          message: 'Starting Minecraft (simulated).',
-          time: 'Now'
-        });
-        setTimeout(() => {
-          append('Downloading client JAR...');
-          DOM.tlauncherStatus.textContent = 'Preparing game directory...';
-          setTimeout(() => {
-            append('Patching game files...');
-            setTimeout(() => {
-              append('Launching Minecraft window...');
-              DOM.tlauncherStatus.textContent = 'Minecraft main menu loaded (simulated).';
-            }, 1600);
-          }, 1600);
-        }, 1400);
-      });
-    }
-
-    // Geometry Dash
-    const gdPlay = document.getElementById('geometrydash-play-btn');
-    if (gdPlay && DOM.geometryStatus && DOM.geometryLog) {
-      gdPlay.addEventListener('click', () => {
-        DOM.geometryStatus.textContent = 'Starting game...';
-        DOM.geometryLog.innerHTML = '';
-        const stamp = () => new Date().toLocaleTimeString();
-        const addLog = (msg) => {
-          DOM.geometryLog.innerHTML += `<div>[${stamp()}] ${msg}</div>`;
-          DOM.geometryLog.scrollTop = DOM.geometryLog.scrollHeight;
-        };
-        addLog('Loading level data...');
-        setTimeout(() => {
-          addLog('Initializing graphics...');
-          setTimeout(() => {
-            DOM.geometryStatus.textContent = 'Game started (simulated).';
-            addLog('Ready to play!');
-          }, 1000);
-        }, 1000);
-      });
-    }
-    if (gdPlay && DOM.geometryStatus && DOM.geometryLog) {
-      gdPlay.addEventListener('click', () => {
-        DOM.geometryStatus.textContent = 'Loading Geometry Dash...';
-        DOM.geometryLog.innerHTML = '';
-        const stamp = () => new Date().toLocaleTimeString();
-        const append = (msg) => {
-          DOM.geometryLog.innerHTML += `<div>[${stamp()}] ${msg}</div>`;
-          DOM.geometryLog.scrollTop = DOM.geometryLog.scrollHeight;
-        };
-        append('Initializing audio engine...');
-        append('Loading textures and level data...');
-        pushSystemEvent('Application', 'Information', 4300, 'Geometry Dash launch requested.');
-        this.pushNotification({
-          title: 'Geometry Dash',
-          message: 'Loading main menu (simulated).',
-          time: 'Now'
-        });
-        setTimeout(() => {
-          append('Main menu ready.');
-          DOM.geometryStatus.textContent = 'Main menu active (simulated).';
+          loadingScreen.style.display = 'none';
+          menu.style.display = 'flex';
         }, 2000);
+      }
+    }
+  },
+
+  initEaglerCraft() {
+    const startBtn = document.getElementById('eaglercraft-start-btn');
+    const iframe = document.getElementById('eaglercraft-iframe');
+    const helpText = iframe?.parentElement?.querySelector('div[style*="bottom:20px"]');
+    if (startBtn && iframe) {
+      let iframeLoaded = false;
+      
+      iframe.addEventListener('load', () => {
+        iframeLoaded = true;
+        setTimeout(() => {
+          try {
+            if (iframe.contentWindow) {
+              iframe.contentWindow.focus();
+              const doc = iframe.contentWindow.document;
+              if (doc && doc.body) {
+                doc.body.focus();
+                doc.body.click();
+                if (doc.body.requestPointerLock) {
+                  doc.body.requestPointerLock();
+                }
+              }
+            }
+          } catch (e) {
+            console.warn('Cannot access iframe content:', e);
+          }
+        }, 500);
+      });
+
+      startBtn.addEventListener('click', () => {
+        startBtn.style.display = 'none';
+        if (helpText) helpText.style.display = 'none';
+        iframe.style.display = 'block';
+        
+        setTimeout(() => {
+          iframe.focus({ preventScroll: true });
+          
+          if (iframeLoaded) {
+            try {
+              if (iframe.contentWindow) {
+                iframe.contentWindow.focus();
+                const doc = iframe.contentWindow.document;
+                if (doc && doc.body) {
+                  doc.body.focus();
+                  const clickEvent = new MouseEvent('click', {
+                    view: iframe.contentWindow,
+                    bubbles: true,
+                    cancelable: true
+                  });
+                  doc.body.dispatchEvent(clickEvent);
+                  
+                  if (doc.body.requestPointerLock) {
+                    doc.body.requestPointerLock();
+                  }
+                  
+                  doc.addEventListener('click', () => {
+                    iframe.contentWindow.focus();
+                    doc.body.focus();
+                    if (doc.body.requestPointerLock) {
+                      doc.body.requestPointerLock();
+                    }
+                  }, { once: true });
+                }
+              }
+            } catch (e) {
+              console.warn('Cannot access iframe content:', e);
+            }
+          }
+        }, 100);
       });
     }
   },
@@ -944,9 +1058,11 @@ export const Shell = {
         '<tr><td colspan="6" style="padding:4px 6px;color:var(--win11-text-muted);">No processes found.</td></tr>';
       return;
     }
-    processes.forEach((proc) => {
+    let selectedProcess = null;
+    processes.forEach((proc, index) => {
       const tr = document.createElement('tr');
       tr.style.cursor = 'pointer';
+      tr.dataset.processIndex = index;
       tr.innerHTML = `
         <td style="padding:3px 6px;border-bottom:1px solid rgba(30,64,175,0.25);">${proc.name}</td>
         <td style="padding:3px 6px;border-bottom:1px solid rgba(30,64,175,0.25);text-align:right;">${proc.cpu.toFixed(1)}%</td>
@@ -955,14 +1071,33 @@ export const Shell = {
         <td style="padding:3px 6px;border-bottom:1px solid rgba(30,64,175,0.25);text-align:right;">${proc.network.toFixed(1)} Mbps</td>
         <td style="padding:3px 6px;border-bottom:1px solid rgba(30,64,175,0.25);">${proc.status}</td>`;
       tr.addEventListener('click', () => {
-        // Highlight selected row
         DOM.taskManagerList.querySelectorAll('tr').forEach((row) => {
           row.style.background = '';
         });
         tr.style.background = 'rgba(37,99,235,0.28)';
+        selectedProcess = index;
       });
       DOM.taskManagerList.appendChild(tr);
     });
+    
+    const tmEndTask = document.getElementById('taskmgr-end-task-btn');
+    if (tmEndTask) {
+      tmEndTask.addEventListener('click', () => {
+        if (selectedProcess !== null && selectedProcess < processes.length) {
+          const procName = processes[selectedProcess].name;
+          if (procName === 'System' || procName === 'Registry' || procName === 'smss.exe' || procName === 'csrss.exe' || procName === 'winlogon.exe') {
+            this.pushNotification({ title: 'Task Manager', message: 'Cannot end this process. Access is denied.', time: 'Now' });
+            return;
+          }
+          processes.splice(selectedProcess, 1);
+          selectedProcess = null;
+          this.renderTaskManager();
+          this.pushNotification({ title: 'Task Manager', message: `Process "${procName}" ended successfully.`, time: 'Now' });
+        } else {
+          this.pushNotification({ title: 'Task Manager', message: 'Please select a process to end.', time: 'Now' });
+        }
+      });
+    }
   },
 
   renderPowerEvents() {
@@ -980,16 +1115,29 @@ export const Shell = {
     if (!DOM.defenderStatus || !DOM.defenderProgress) return;
     CoreState.defender.lastScanType = type;
     CoreState.defender.lastScanStatus = 'Running';
+    const duration = type === 'Quick' ? 2000 : 8000;
     DOM.defenderStatus.textContent = `${type} scan in progress...`;
-    DOM.defenderProgress.textContent = 'Scanning system files and memory (simulated)...';
+    DOM.defenderProgress.innerHTML = '<div style="margin-top:8px;"><div style="width:100%;height:4px;background:rgba(148,163,184,0.2);border-radius:2px;overflow:hidden;"><div id="defender-progress-bar" style="height:100%;background:#2563eb;width:0%;transition:width 0.3s;"></div></div><div style="margin-top:4px;font-size:11px;" id="defender-progress-text">Scanning system files and memory...</div></div>';
     pushSystemEvent('Application', 'Information', 2200, `${type} scan started.`);
-    setTimeout(() => {
-      CoreState.defender.lastScanStatus = 'Completed';
-      CoreState.defender.lastScan = new Date().toISOString();
-      DOM.defenderStatus.textContent = `${type} scan completed. No threats found.`;
-      DOM.defenderProgress.textContent = `Last scan: ${new Date(CoreState.defender.lastScan).toLocaleString()}`;
-      pushSystemEvent('Application', 'Information', 2201, `${type} scan completed. No threats found.`);
-    }, type === 'Quick' ? 2000 : 4500);
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress = Math.min(100, progress + Math.random() * 5 + 2);
+      const progressBar = document.getElementById('defender-progress-bar');
+      const progressText = document.getElementById('defender-progress-text');
+      if (progressBar) progressBar.style.width = `${progress}%`;
+      if (progressText) {
+        const filesScanned = Math.floor(progress * 545.99);
+        progressText.textContent = `Scanning... ${filesScanned} files scanned`;
+      }
+      if (progress >= 100) {
+        clearInterval(interval);
+        CoreState.defender.lastScanStatus = 'Completed';
+        CoreState.defender.lastScan = new Date().toISOString();
+        DOM.defenderStatus.textContent = `${type} scan completed. No threats found.`;
+        DOM.defenderProgress.innerHTML = `<div style="margin-top:8px;"><div style="width:100%;height:4px;background:rgba(34,197,94,0.3);border-radius:2px;"><div style="height:100%;background:#22c55e;width:100%;"></div></div><div style="margin-top:4px;font-size:11px;">Last scan: ${new Date(CoreState.defender.lastScan).toLocaleString()}</div></div>`;
+        pushSystemEvent('Application', 'Information', 2201, `${type} scan completed. No threats found.`);
+      }
+    }, duration / 100);
   },
 
   renderSysInfoSection(section) {
@@ -998,7 +1146,7 @@ export const Shell = {
     const v = window.VendorProfile || null; // fallback if wired later globally
     const lines = [];
     if (section === 'Summary') {
-      lines.push('<strong>Windows 11 Virtual Experience</strong>');
+      lines.push('<strong>Windows 11 Pro</strong>');
       if (v) {
         lines.push(`${v.cpu.name} • ${(v.memory.sizeMb / 1024).toFixed(1)} GB RAM`);
         lines.push(`${v.board.vendor} ${v.board.model}`);
@@ -1024,7 +1172,7 @@ export const Shell = {
     } else if (section === 'GPU') {
       lines.push('<strong>GPU</strong>');
       lines.push('Adapter: Virtual Graphics Adapter');
-      lines.push('VRAM: 4 GB (simulated)');
+      lines.push('VRAM: 4 GB');
     } else {
       lines.push(`No data for section "${section}".`);
     }
@@ -1273,30 +1421,74 @@ export const Shell = {
       console.warn(`Window not found: ${app.windowId}`);
       return;
     }
+    const savedState = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(`win11.window.${app.windowId}`) : null;
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.left) windowEl.style.left = state.left;
+        if (state.top) windowEl.style.top = state.top;
+        if (state.width) windowEl.style.width = state.width;
+        if (state.height) windowEl.style.height = state.height;
+        if (state.maximized) windowEl.classList.add('maximized');
+      } catch {}
+    }
     windowEl.style.display = 'flex';
     windowEl.classList.remove('closing');
-    windowEl.style.animation = 'window-in 130ms ease-out';
+    if (CoreState.config.animations) {
+      windowEl.style.animation = 'window-in 130ms ease-out';
+    } else {
+      windowEl.style.animation = 'none';
+    }
     this.focusWindow(app.windowId);
     this.addToTaskbar(app);
+    const taskbarBtn = document.getElementById(`taskbar-icon-${app.windowId}`);
+    if (taskbarBtn) {
+      taskbarBtn.classList.add('active');
+    }
+    if (app.windowId === 'eaglercraft-window') {
+      const startBtn = document.getElementById('eaglercraft-start-btn');
+      const iframe = document.getElementById('eaglercraft-iframe');
+      const helpText = windowEl.querySelector('div[style*="bottom:20px"]');
+      if (startBtn) startBtn.style.display = 'block';
+      if (iframe) {
+        iframe.style.display = 'none';
+        iframe.src = iframe.src;
+      }
+      if (helpText) helpText.style.display = 'block';
+    }
+    if (app.windowId === 'photos-window') {
+      this.initPhotoViewer().catch(() => {});
+    }
     if (app.windowId === 'edge-window' && DOM.edgeUrl && DOM.edgeUrl.value.trim() === '') {
       DOM.edgeUrl.value = 'https://www.bing.com/search?q=windows+11';
     }
-    if (app.windowId === 'roblox-window' && !robloxIntroPlayed) {
-      this.startRobloxIntro();
-      robloxIntroPlayed = true;
-    }
-    if (app.windowId === 'tlauncher-window') {
-      this.initTLauncher();
-    }
     if (app.windowId === 'geometrydash-window') {
-      this.startGeometryDashIntro();
+      const loadingScreen = document.getElementById('geometrydash-loading-screen');
+      const menu = document.getElementById('geometrydash-menu');
+      if (loadingScreen && menu) {
+        loadingScreen.style.display = 'flex';
+        menu.style.display = 'none';
+        setTimeout(() => {
+          loadingScreen.style.display = 'none';
+          menu.style.display = 'flex';
+        }, 2000 + Math.random() * 1000);
+      }
     }
     if (app.windowId === 'defender-window') {
-      // Ensure Defender UI is initialized
-      if (DOM.defenderStatus) {
-        if (CoreState.defender.lastScanStatus === 'Idle') {
-          DOM.defenderStatus.textContent = 'No recent scans';
-        }
+      if (DOM.defenderStatus && CoreState.defender.lastScanStatus === 'Idle') {
+        DOM.defenderStatus.textContent = 'No recent scans';
+      }
+    }
+    if (app.windowId === 'roblox-window') {
+      const loadingScreen = document.getElementById('roblox-loading-screen');
+      const menu = document.getElementById('roblox-menu');
+      if (loadingScreen && menu) {
+        loadingScreen.style.display = 'flex';
+        menu.style.display = 'none';
+        setTimeout(() => {
+          loadingScreen.style.display = 'none';
+          menu.style.display = 'flex';
+        }, 2500);
       }
     }
     this.hidePanels();
@@ -1328,6 +1520,12 @@ export const Shell = {
     const existing = document.getElementById(`taskbar-icon-${app.windowId}`);
     if (existing) {
       existing.classList.add('active');
+      const win = document.getElementById(app.windowId);
+      if (win && win.style.display !== 'none') {
+        existing.classList.add('active');
+      } else {
+        existing.classList.remove('active');
+      }
       return;
     }
     const button = document.createElement('button');
@@ -1344,8 +1542,10 @@ export const Shell = {
       if (win.style.display === 'none') {
         win.style.display = 'flex';
         this.focusWindow(app.windowId);
+        button.classList.add('active');
       } else {
         win.style.display = 'none';
+        button.classList.remove('active');
       }
     });
     DOM.taskbarCenter.appendChild(button);
@@ -1360,12 +1560,71 @@ export const Shell = {
     const windowEl = document.getElementById(windowId);
     if (windowEl) {
       windowEl.style.display = 'none';
+      const taskbarBtn = document.getElementById(`taskbar-icon-${windowId}`);
+      if (taskbarBtn) {
+        taskbarBtn.classList.remove('active');
+      }
+    }
+  },
+
+  resetAppState(windowId) {
+    const windowEl = document.getElementById(windowId);
+    if (!windowEl) return;
+    
+    if (windowId === 'eaglercraft-window') {
+      const startBtn = document.getElementById('eaglercraft-start-btn');
+      const iframe = document.getElementById('eaglercraft-iframe');
+      const helpText = windowEl.querySelector('div[style*="bottom:20px"]');
+      if (startBtn) startBtn.style.display = 'block';
+      if (iframe) {
+        iframe.style.display = 'none';
+        iframe.src = iframe.src;
+      }
+      if (helpText) helpText.style.display = 'block';
+    } else if (windowId === 'edge-window') {
+      if (DOM.edgeIframe) {
+        DOM.edgeIframe.src = 'about:blank';
+      }
+    } else if (windowId === 'geometrydash-window') {
+      const loadingScreen = document.getElementById('geometrydash-loading-screen');
+      const menu = document.getElementById('geometrydash-menu');
+      if (loadingScreen && menu) {
+        loadingScreen.style.display = 'flex';
+        menu.style.display = 'none';
+      }
+    } else if (windowId === 'roblox-window') {
+      const loadingScreen = document.getElementById('roblox-loading-screen');
+      const menu = document.getElementById('roblox-menu');
+      if (loadingScreen && menu) {
+        loadingScreen.style.display = 'flex';
+        menu.style.display = 'none';
+      }
+    } else if (windowId === 'notepad-window') {
+      const textarea = document.getElementById('notepad-textarea');
+      if (textarea) {
+        textarea.value = '';
+      }
     }
   },
 
   closeWindow(windowId) {
     const windowEl = document.getElementById(windowId);
     if (windowEl) {
+      this.resetAppState(windowId);
+      const appState = {
+        display: 'none',
+        zIndex: windowEl.style.zIndex,
+        left: windowEl.style.left,
+        top: windowEl.style.top,
+        width: windowEl.style.width,
+        height: windowEl.style.height,
+        maximized: windowEl.classList.contains('maximized')
+      };
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try {
+          window.localStorage.setItem(`win11.window.${windowId}`, JSON.stringify(appState));
+        } catch {}
+      }
       windowEl.classList.add('closing');
       setTimeout(() => {
         if (windowEl) {
@@ -1375,6 +1634,18 @@ export const Shell = {
       }, 150);
     }
     this.removeFromTaskbar(windowId);
+    this.deactivateTaskbarButton(windowId);
+  },
+
+  toggleMaximizeWindow(windowId) {
+    const windowEl = document.getElementById(windowId);
+    if (!windowEl) return;
+    if (windowEl.classList.contains('maximized')) {
+      windowEl.classList.remove('maximized');
+    } else {
+      windowEl.classList.add('maximized');
+      this.focusWindow(windowId);
+    }
   },
 
   deleteDesktopItem() {
@@ -1421,23 +1692,35 @@ export const Shell = {
     }
   },
 
-  initPhotoViewer() {
+  async initPhotoViewer() {
     if (!DOM.photoGrid || !DOM.photoPreview) return;
+    const picturesPath = ['This PC', 'Local Disk (C:)', 'Users', 'NazarHK', 'Pictures'];
+    await syncPhotosFolder();
+    const { files } = readDirByExplorerPath(picturesPath);
     DOM.photoGrid.innerHTML = '';
-    WallpaperCatalog.forEach((wallpaper, index) => {
+    const photoFiles = files.filter(f => f.name && /\.(jpg|jpeg|png|gif)$/i.test(f.name));
+    if (photoFiles.length === 0) {
+      DOM.photoGrid.innerHTML = '<div style="padding:20px;text-align:center;color:var(--win11-text-muted);">No photos found</div>';
+      return;
+    }
+    photoFiles.forEach((file, index) => {
       const thumb = document.createElement('div');
       thumb.className = 'photo-thumb';
       if (index === 0) thumb.classList.add('active');
-      thumb.innerHTML = `<img src="${wallpaper.url}" alt="${wallpaper.name}">`;
-      thumb.title = wallpaper.name;
+      const photoUrl = `images/photos/${file.name}`;
+      const img = document.createElement('img');
+      img.src = photoUrl;
+      img.alt = file.name;
+      thumb.appendChild(img);
+      thumb.title = file.name;
       thumb.addEventListener('click', () => {
-        DOM.photoPreview.src = wallpaper.url;
+        DOM.photoPreview.src = photoUrl;
         DOM.photoGrid.querySelectorAll('.photo-thumb').forEach((node) => node.classList.remove('active'));
         thumb.classList.add('active');
       });
       DOM.photoGrid.appendChild(thumb);
       if (index === 0) {
-        DOM.photoPreview.src = wallpaper.url;
+        DOM.photoPreview.src = photoUrl;
       }
     });
   },
@@ -1485,10 +1768,45 @@ export const Shell = {
     DOM.clock.innerHTML = `${time}<br>${date}`;
   },
 
+  renderCalendar() {
+    const calendarWidget = document.getElementById('calendar-widget');
+    const calendarDateDisplay = document.getElementById('calendar-date-display');
+    if (!calendarWidget || !calendarDateDisplay) return;
+    const now = new Date();
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const dayName = days[now.getDay()];
+    const monthName = months[now.getMonth()];
+    const day = now.getDate();
+    calendarDateDisplay.textContent = `${dayName}, ${monthName} ${day}`;
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <button style="background:none;border:none;color:var(--win11-text);cursor:pointer;padding:4px;">‹</button>
+      <div style="font-weight:600;">${monthName} ${year}</div>
+      <button style="background:none;border:none;color:var(--win11-text);cursor:pointer;padding:4px;">›</button>
+    </div>`;
+    html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;margin-bottom:8px;">';
+    ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(d => {
+      html += `<div style="color:var(--win11-text-muted);padding:4px;">${d}</div>`;
+    });
+    html += '</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;">';
+    for (let i = 0; i < firstDay; i++) {
+      html += '<div style="padding:4px;"></div>';
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday = d === day;
+      html += `<div style="padding:6px;border-radius:6px;cursor:pointer;${isToday ? 'background:rgba(37,99,235,0.3);font-weight:600;' : ''}">${d}</div>`;
+    }
+    html += '</div>';
+    calendarWidget.innerHTML = html;
+  },
+
   shutdownSystem() {
     this.hideStartMenu();
     if (!DOM.shutdownOverlay) return;
-    // Apply blur to desktop background, but not to the overlay itself
     const desktopBg = document.querySelector('.windows-desktop-bg');
     if (desktopBg) {
       desktopBg.style.filter = 'grayscale(1) blur(4px)';
@@ -1514,13 +1832,67 @@ export const Shell = {
     this.applyDisplayEffects();
     this.pushNotification({
       title: 'Power',
-      message: 'System resumed.',
+      message: 'Shutdown canceled. Simulator is still running.',
       time: 'Now'
     });
   },
 
   restartSystem() {
     window.location.reload();
+  },
+
+  showRestartDialog(message) {
+    if (!DOM.modalOverlay || !DOM.modalDialog || !DOM.modalMessage) return;
+    DOM.modalMessage.textContent = message || 'Restart is recommended to apply changes.';
+    DOM.modalPrimaryBtn.textContent = 'Restart now';
+    DOM.modalSecondaryBtn.textContent = 'Later';
+    DOM.modalOverlay.style.display = 'flex';
+    
+    DOM.modalPrimaryBtn.onclick = () => {
+      DOM.modalOverlay.style.display = 'none';
+      this.shutdownSystem();
+    };
+    
+    DOM.modalSecondaryBtn.onclick = () => {
+      DOM.modalOverlay.style.display = 'none';
+    };
+    
+    DOM.modalOverlay.onclick = (e) => {
+      if (e.target === DOM.modalOverlay) {
+        DOM.modalOverlay.style.display = 'none';
+      }
+    };
+  },
+
+  showModalDialog(message, primaryText = 'OK', secondaryText = null, onPrimary = null, onSecondary = null) {
+    if (!DOM.modalOverlay || !DOM.modalDialog || !DOM.modalMessage) return;
+    DOM.modalMessage.textContent = message;
+    DOM.modalPrimaryBtn.textContent = primaryText;
+    if (secondaryText) {
+      DOM.modalSecondaryBtn.textContent = secondaryText;
+      DOM.modalSecondaryBtn.style.display = 'inline-block';
+    } else {
+      DOM.modalSecondaryBtn.style.display = 'none';
+    }
+    DOM.modalOverlay.style.display = 'flex';
+    
+    DOM.modalPrimaryBtn.onclick = () => {
+      DOM.modalOverlay.style.display = 'none';
+      if (onPrimary) onPrimary();
+    };
+    
+    if (secondaryText) {
+      DOM.modalSecondaryBtn.onclick = () => {
+        DOM.modalOverlay.style.display = 'none';
+        if (onSecondary) onSecondary();
+      };
+    }
+    
+    DOM.modalOverlay.onclick = (e) => {
+      if (e.target === DOM.modalOverlay) {
+        DOM.modalOverlay.style.display = 'none';
+      }
+    };
   },
 
 };

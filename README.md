@@ -5,10 +5,13 @@ Interactive Windows 11 desktop simulator right in your browser
 ## Features
 
 - **BIOS Boot Sequence**
+- **BIOS Configuration**
 - **Desktop**
+- **Customization**
+- **Simulation of filesystem**
 - **Applications**
 - **Games**
-- **BIOS Configuration**
+- **etc.**
 
 ## Getting Started
 
@@ -18,7 +21,7 @@ Interactive Windows 11 desktop simulator right in your browser
 
 ### Website
 
-The website is fully available online at:  
+The website is available online at:  
 [https://nazarhktwitch.github.io/windows-simulator](https://nazarhktwitch.github.io/windows-simulator)
 
 ### Note

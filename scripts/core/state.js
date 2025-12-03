@@ -22,6 +22,9 @@ export const CoreState = {
     bootDelayMs: 9000,
     bootDurationMs: 7000,
     useWinKeyHotkeys: false,
+    theme: 'dark',
+    accentColor: '#2563eb',
+    wallpaper: null,
     hotkeys: {
       explorer: 'e',
       settings: 'i',
@@ -190,14 +193,7 @@ export const ExplorerStructure = {
                   name: 'Pictures',
                   type: 'folder',
                   path: ['This PC', 'Local Disk (C:)', 'Users', 'NazarHK', 'Pictures'],
-                  files: [
-                    { name: 'Vacation.jpg', size: '3.2 MB' },
-                    { name: 'Concept.png', size: '2.8 MB' },
-                    { name: 'Prototype.psd', size: '48 MB' },
-                    { name: 'Photo1.jpg', size: '2.1 MB' },
-                    { name: 'Photo2.png', size: '1.8 MB' },
-                    { name: 'Screenshot.png', size: '850 KB' }
-                  ]
+                  files: []
                 }
               ],
               files: [
@@ -296,6 +292,48 @@ export const ExplorerStructure = {
 };
 
 const hasStorage = typeof window !== 'undefined' && Boolean(window.localStorage);
+
+export function saveUserConfig() {
+  if (!hasStorage) return;
+  try {
+    const payload = {
+      config: CoreState.config,
+      quickSettings: CoreState.quickSettings
+    };
+    window.localStorage.setItem('win11.user.config', JSON.stringify(payload));
+  } catch {
+    // ignore write errors
+  }
+}
+
+function loadUserConfig() {
+  if (!hasStorage) return;
+  try {
+    const raw = window.localStorage.getItem('win11.user.config');
+    if (!raw) return;
+    const stored = JSON.parse(raw);
+    if (stored.config) {
+      CoreState.config = {
+        ...CoreState.config,
+        ...stored.config,
+        hotkeys: {
+          ...CoreState.config.hotkeys,
+          ...(stored.config.hotkeys || {})
+        }
+      };
+    }
+    if (stored.quickSettings) {
+      CoreState.quickSettings = {
+        ...CoreState.quickSettings,
+        ...stored.quickSettings
+      };
+    }
+  } catch {
+    // ignore invalid payload
+  }
+}
+
+loadUserConfig();
 
 export function loadDesktopLayout() {
   if (!hasStorage) return null;
@@ -400,7 +438,11 @@ export function generateProcessList() {
   ];
   
   const processes = [];
-  processTemplates.forEach((template) => {
+  const numProcesses = Math.floor(Math.random() * 30) + 50;
+  const shuffledTemplates = [...processTemplates].sort(() => Math.random() - 0.5);
+  const selectedTemplates = shuffledTemplates.slice(0, Math.min(numProcesses, processTemplates.length));
+  
+  selectedTemplates.forEach((template) => {
     const cpu = (Math.random() * (template.cpu[1] - template.cpu[0]) + template.cpu[0]).toFixed(1);
     const mem = Math.round(Math.random() * (template.mem[1] - template.mem[0]) + template.mem[0]);
     const disk = (Math.random() * (template.disk[1] - template.disk[0]) + template.disk[0]).toFixed(1);
@@ -434,11 +476,15 @@ export function generateProcessList() {
     { name: 'javaw.exe', cpu: [0.3, 5.0], mem: [80, 400], disk: [0, 1.5], network: [0, 0.8], status: 'Running' },
     { name: 'javaw.exe', cpu: [0.2, 3.0], mem: [50, 250], disk: [0, 1.0], network: [0, 0.5], status: 'Running' },
     { name: 'roblox.exe', cpu: [2.0, 25.0], mem: [200, 1200], disk: [0, 5.0], network: [1.0, 15.0], status: 'Running' },
-    { name: 'minecraft.exe', cpu: [1.5, 20.0], mem: [150, 1000], disk: [0, 4.0], network: [0.5, 10.0], status: 'Running' },
+    { name: 'eaglercraft.exe', cpu: [1.5, 20.0], mem: [150, 1000], disk: [0, 4.0], network: [0.5, 10.0], status: 'Running' },
     { name: 'geometrydash.exe', cpu: [0.5, 8.0], mem: [80, 400], disk: [0, 2.0], network: [0, 1.0], status: 'Running' }
   ];
   
-  additionalProcesses.forEach((template) => {
+  const numAdditional = Math.floor(Math.random() * 10) + 5;
+  const shuffledAdditional = [...additionalProcesses].sort(() => Math.random() - 0.5);
+  const selectedAdditional = shuffledAdditional.slice(0, Math.min(numAdditional, additionalProcesses.length));
+  
+  selectedAdditional.forEach((template) => {
     const cpu = (Math.random() * (template.cpu[1] - template.cpu[0]) + template.cpu[0]).toFixed(1);
     const mem = Math.round(Math.random() * (template.mem[1] - template.mem[0]) + template.mem[0]);
     const disk = (Math.random() * (template.disk[1] - template.disk[0]) + template.disk[0]).toFixed(1);

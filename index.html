@@ -7,7 +7,7 @@
   <meta name="description" content="Windows Simulator.">
   <meta name="author" content="NazarHK">
   <meta name="robots" content="index, follow">
-  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="icon" type="image/png" href="images/windows-logo.svg">
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -710,6 +710,12 @@
       color: var(--win11-text-muted);
     }
 
+    .boot-memory-status {
+      font-size: 12px;
+      color: #e5e7eb;
+      opacity: 0.9;
+    }
+
     @keyframes win11-logo-pulse {
       0%, 100% {
         transform: translateY(0) scale(1);
@@ -993,7 +999,7 @@
       width: 675px;
       max-width: 90vw;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88));
-      color: white;
+      color: var(--win11-text);
       display: none;
       flex-direction: column;
       padding: 14px 14px 10px;
@@ -1045,15 +1051,6 @@
       color: rgba(148, 163, 184, 0.8);
     }
 
-    .start-search-icon {
-      position: absolute;
-      margin-left: 9px;
-      margin-top: 6px;
-      font-size: 10px;
-      color: rgba(148, 163, 184, 0.9);
-      pointer-events: none;
-    }
-
     .start-grid {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1070,10 +1067,12 @@
       cursor: pointer;
       transition: background 0.12s ease, transform 0.08s ease;
       font-size: 11px;
+      background: transparent;
+      color: var(--win11-text);
     }
 
     .start-app:hover {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(37, 99, 235, 0.2);
       transform: translateY(-1px);
     }
 
@@ -1205,7 +1204,7 @@
     }
 
     .icon-gear {
-      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10.6 3.5L9.9 6H7l-1 2 2 2-2 2 1 2h2.9l.7 2.5h2.8l.7-2.5H17l1-2-2-2 2-2-1-2h-2.9l-.7-2.5h-2.8z' stroke='%23e5e7eb' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23e5e7eb'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 15a3 3 0 100-6 3 3 0 000 6z' fill='%23e5e7eb'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z' stroke='%23e5e7eb' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 
     .icon-wifi {
@@ -1359,7 +1358,7 @@
       box-shadow: var(--win11-shadow-soft);
       overflow: hidden;
       backdrop-filter: blur(22px) saturate(140%);
-      animation: window-in 130ms ease-out;
+      animation: var(--window-animation, window-in 130ms ease-out);
     }
 
     .window.resizable {
@@ -1372,30 +1371,6 @@
     .window.dragging {
       opacity: 0.92;
       transition: none;
-    }
-
-    .window.roblox-loading {
-      cursor: default;
-    }
-
-    .window.roblox-loading .window-header {
-      display: none;
-    }
-
-    .window.roblox-loading {
-      resize: none;
-    }
-
-    .window.geometrydash-loading {
-      cursor: default;
-    }
-
-    .window.geometrydash-loading .window-header {
-      display: none;
-    }
-
-    .window.geometrydash-loading {
-      resize: none;
     }
 
     @keyframes window-in {
@@ -1527,6 +1502,20 @@
       color: #fef2f2;
     }
 
+    .window-control-btn.maximize:hover {
+      background: rgba(37, 99, 235, 0.85);
+      color: #f9fafb;
+    }
+
+    .window.maximized {
+      top: 10px !important;
+      left: 10px !important;
+      width: calc(100vw - 20px) !important;
+      height: calc(100vh - 70px) !important;
+      max-width: none;
+      max-height: none;
+    }
+
     /* Specific apps */
 
     .calculator-grid {
@@ -1534,6 +1523,13 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
       padding-top: 8px;
+      height: 100%;
+      box-sizing: border-box;
+    }
+    
+    #calculator-window {
+      resize: both;
+      overflow: auto;
     }
 
     .calculator-grid button {
@@ -1630,6 +1626,11 @@
       transform: translateY(-1px);
     }
 
+    #explorer-window {
+      resize: both;
+      overflow: auto;
+    }
+    
     .explorer-layout {
       display: grid;
       grid-template-columns: 180px 1fr;
@@ -1753,8 +1754,9 @@
     }
 
     .photo-preview img {
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       border-radius: 14px;
       box-shadow: 0 16px 40px rgba(15, 23, 42, 0.7);
     }
@@ -1813,10 +1815,22 @@
       font-size: 12px;
     }
 
+    .weather-panel {
+      color: var(--win11-text);
+    }
+    
     .weather-temp {
       font-size: 42px;
       font-weight: 600;
-      color: #e0f2fe;
+      color: var(--win11-text);
+    }
+    
+    .weather-hero h3 {
+      color: var(--win11-text);
+    }
+    
+    .weather-card {
+      color: var(--win11-text);
     }
 
     .weather-forecast {
@@ -1968,7 +1982,7 @@
                 </div>
                 <div class="bios-info-row">
                   <span class="info-label">BIOS Date:</span>
-                  <span class="info-value" id="bios-main-date">03/18/2024</span>
+                  <span class="info-value" id="bios-main-date"></span>
                 </div>
                 <div class="bios-info-row">
                   <span class="info-label">Motherboard:</span>
@@ -2215,10 +2229,10 @@
           </div>
           <div class="bios-info-box">
             <div class="info-box-title">System Information</div>
-            <div class="info-box-content">
+              <div class="info-box-content">
               <div>BIOS CRC: 0x4A7B2C</div>
               <div>UEFI Version: 2.8</div>
-              <div>Build Date: 03/18/2024</div>
+              <div>Build Date: 02/12/2025</div>
             </div>
           </div>
         </div>
@@ -2246,16 +2260,14 @@
         </div>
       </div>
     </div>
-    <div class="bios-setup-footer">
+      <div class="bios-setup-footer">
       <div>F1: Help • F9: Load Defaults • F10: Save &amp; Exit • Esc: Exit Without Saving</div>
-      <div>Virtual Gaming Board UEFI BIOS v3402 • Copyright © 2024 Virtual Gaming Inc.</div>
+      <div>Virtual Gaming Board UEFI BIOS v3402 • Copyright © 2025 Virtual Gaming Inc.</div>
     </div>
   </div>
 
-  <!-- Windows Boot Screen -->
-  <div class="windows-boot" id="windows-boot">
-    <img src="images/windows-logo.png" alt="Windows Logo">
-    <!-- Спиннер -->
+    <div class="windows-boot" id="windows-boot">
+          <img src="images/windows-logo.svg" alt="Windows Logo">
     <div class="loader">
       <div class="bg"></div>
       <div class="circle"></div>
@@ -2264,15 +2276,15 @@
       <div class="circle"></div>
       <div class="circle"></div>
     </div>
-    <div class="boot-status" id="boot-status">Preparing Windows 11 experience...</div>
+    <div class="boot-status" id="boot-status">Preparing Windows 11...</div>
+      <div class="boot-memory-status" id="boot-memory-status"></div>
   </div>
 
-  <!-- Windows Desktop -->
   <div class="windows-desktop" id="windows-desktop">
     <div class="desktop-icons">
-      <div class="desktop-icon" data-app="Roblox Player">
+      <div class="desktop-icon" data-app="Roblox">
         <img src="images/roblox-icon.png" alt="Roblox Icon">
-        <span>Roblox Player</span>
+        <span>Roblox</span>
       </div>
       <div class="desktop-icon" data-app="Microsoft Edge">
         <img src="images/edge-icon.png" alt="Edge Icon">
@@ -2306,9 +2318,9 @@
         <img src="images/weather-icon.png" alt="Weather Icon">
         <span>Weather</span>
       </div>
-      <div class="desktop-icon" data-app="TLauncher">
-        <img src="images/tlauncher-icon.png" alt="TLauncher Icon">
-        <span>TLauncher</span>
+      <div class="desktop-icon" data-app="EaglerCraft">
+        <img src="images/minecraft-icon.png" alt="EaglerCraft Icon">
+        <span>EaglerCraft</span>
       </div>
       <div class="desktop-icon" data-app="Geometry Dash">
         <img src="images/geometrydash-icon.svg" alt="Geometry Dash Icon">
@@ -2318,7 +2330,7 @@
     <div class="taskbar">
       <div class="taskbar-left">
         <button class="taskbar-button" id="start-button">
-          <img src="images/start-icon.png" alt="Start Icon">
+          <img src="images/windows-logo.svg" alt="Start Icon">
         </button>
       </div>
       <div class="taskbar-center" id="taskbar-center"></div>
@@ -2330,11 +2342,6 @@
         <button class="taskbar-button" id="quick-settings-button">
           <span class="icon icon-gear"></span>
         </button>
-        <div class="system-tray">
-          <div class="tray-icon" title="Volume">🔊</div>
-          <div class="tray-icon" title="Network">📶</div>
-          <div class="tray-icon" title="Power">⚡</div>
-        </div>
         <div class="clock" id="clock">00:00:00</div>
       </div>
     </div>
@@ -2344,11 +2351,9 @@
         <div>Alt+Tab • Ctrl+Alt+E • Ctrl+Alt+I</div>
       </div>
       <div class="start-search">
-        <span class="start-search-icon">🔍</span>
         <input id="start-search-input" type="text" placeholder="Search apps">
       </div>
       <div class="start-grid" id="start-grid">
-        <!-- Filled by JS -->
       </div>
       <div class="start-footer">
         <button data-start-action="settings">⚙ Settings</button>
@@ -2357,10 +2362,17 @@
     </div>
     <div class="shutdown-overlay" id="shutdown-overlay">
       <div class="shutdown-dialog">
-        <img src="images/windows-logo.png" alt="Windows Logo">
+          <img src="images/windows-logo.svg" alt="Windows Logo">
         <p>It is now safe to close or restart this simulator.</p>
-        <button id="power-on-button">Power on</button>
+        <button id="power-on-button">Cancel</button>
         <button id="restart-button" style="margin-left:8px;background:rgba(15,23,42,0.9);">Restart</button>
+      </div>
+    </div>
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal-dialog" id="modal-dialog">
+        <p id="modal-message"></p>
+        <button id="modal-primary-btn"></button>
+        <button id="modal-secondary-btn" class="secondary"></button>
       </div>
     </div>
     <div class="quick-settings-panel" id="quick-settings-panel">
@@ -2407,43 +2419,36 @@
       <div id="notification-list"></div>
     </div>
     <div class="context-menu" id="context-menu">
-      <button data-context-action="wallpaper">Change wallpaper</button>
+      <button data-context-action="view">View</button>
+      <button data-context-action="sort">Sort by</button>
+      <button data-context-action="refresh">Refresh</button>
+      <div style="height:1px;background:rgba(148,163,184,0.3);margin:4px 0;"></div>
+      <button data-context-action="paste">Paste</button>
+      <button data-context-action="paste-shortcut">Paste shortcut</button>
+      <div style="height:1px;background:rgba(148,163,184,0.3);margin:4px 0;"></div>
+      <button data-context-action="new">New</button>
+      <div style="height:1px;background:rgba(148,163,184,0.3);margin:4px 0;"></div>
+      <button data-context-action="display-settings">Display settings</button>
       <button data-context-action="personalize">Personalize</button>
-      <button data-context-action="delete">Delete</button>
     </div>
-    <div class="window roblox-loading" id="roblox-window" style="width:600px;height:400px;left:50%;top:50%;transform:translate(-50%,-50%);">
+    <div class="window resizable" id="roblox-window" style="width:900px;height:600px;">
       <div class="window-header">
         <div class="window-title">
           <img src="images/roblox-icon.png" alt="Roblox Icon">
-          <span>Roblox Player</span>
+          <span>Roblox</span>
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="roblox-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="roblox-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="roblox-window">✕</button>
         </div>
       </div>
-      <div class="window-content" style="display:flex;align-items:center;justify-content:center;padding:0;background:#000;">
+      <div class="window-content" style="position:relative;padding:0;background:#000;">
         <div id="roblox-loading-screen" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
-          <img src="images/roblox-loading.png" alt="Roblox loading" style="max-width:100%;max-height:100%;display:block;">
+          <img src="images/old/roblox-loading.png" alt="Roblox loading" style="width:100%;height:100%;object-fit:contain;display:block;">
         </div>
-        <div id="roblox-main-content" style="display:none;width:100%;height:100%;flex-direction:column;gap:10px;padding:10px;">
-          <div style="font-size:13px;font-weight:600;">Games</div>
-          <div id="roblox-games-list" style="flex:1;overflow:auto;font-size:12px;color:var(--win11-text-muted);display:flex;flex-direction:column;gap:4px;">
-            <div data-roblox-game="Obby" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
-              Obby • Easy parkour
-            </div>
-            <div data-roblox-game="Tycoon" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
-              Tycoon • Build your empire
-            </div>
-            <div data-roblox-game="Doors" style="padding:8px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);cursor:pointer;transition:background 0.2s;">
-              Doors • Horror experience
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button id="roblox-join-btn" class="browser-btn primary">Join selected</button>
-            <span id="roblox-status" style="font-size:12px;color:var(--win11-text-muted);">Select a game to join.</span>
-          </div>
-          <div id="roblox-log" style="font-size:11px;color:var(--win11-text-muted);max-height:80px;overflow:auto;border-top:1px solid rgba(148,163,184,0.35);padding-top:4px;"></div>
+        <div id="roblox-menu" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">
+          <img src="images/roblox-menu.png" alt="Roblox Menu" style="max-width:100%;max-height:100%;object-fit:contain;">
         </div>
       </div>
     </div>
@@ -2455,6 +2460,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="edge-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="edge-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="edge-window">✕</button>
         </div>
       </div>
@@ -2476,6 +2482,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="calculator-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="calculator-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="calculator-window">✕</button>
         </div>
       </div>
@@ -2518,6 +2525,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="notepad-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="notepad-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="notepad-window">✕</button>
         </div>
       </div>
@@ -2533,11 +2541,12 @@
     <div class="window" id="explorer-window">
       <div class="window-header">
         <div class="window-title">
-          <img src="images/start-icon.png" alt="Explorer Icon">
+          <img src="images/explorer-icon.png" alt="Explorer Icon">
           <span>File Explorer</span>
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="explorer-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="explorer-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="explorer-window">✕</button>
         </div>
       </div>
@@ -2562,6 +2571,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="settings-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="settings-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="settings-window">✕</button>
         </div>
       </div>
@@ -2575,8 +2585,6 @@
           <span>Theme</span>
           <select id="settings-theme" style="padding:4px 8px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.6);border-radius:6px;color:#e5e7eb;font-size:12px;">
             <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="auto">Auto</option>
           </select>
         </div>
         <div class="settings-row">
@@ -2658,18 +2666,19 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="about-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="about-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="about-window">✕</button>
         </div>
       </div>
       <div class="window-content">
-        <h3 style="margin-top: 0;">Windows 11 Simulator</h3>
+        <h3 style="margin-top: 0;">Windows 11</h3>
         <div class="about-list">
-          <div>Edition: Windows 11 Virtual Experience</div>
-          <div>Version: 23H2 (Simulated)</div>
-          <div>Processor: Virtual 8-Core CPU</div>
-          <div>Installed RAM: 16.0 GB (simulated)</div>
+          <div>Edition: Windows 11 Pro</div>
+          <div>Version: 23H2</div>
+          <div>Processor: AMD Ryzen 7 5800X</div>
+          <div>Installed RAM: 16.0 GB</div>
           <div>System type: 64-bit OS, x64-based processor</div>
-          <div>Pen and touch: Simulation only</div>
+          <div>Pen and touch: No pen or touch input available</div>
         </div>
       </div>
     </div>
@@ -2681,6 +2690,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="photos-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="photos-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="photos-window">✕</button>
         </div>
       </div>
@@ -2701,6 +2711,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="weather-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="weather-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="weather-window">✕</button>
         </div>
       </div>
@@ -2720,11 +2731,12 @@
     <div class="window" id="wallpaper-changer">
       <div class="window-header">
         <div class="window-title">
-          <img src="images/start-icon.png" alt="Wallpaper Icon">
+          <img src="images/windows-logo.svg" alt="Wallpaper Icon">
           <span>Wallpaper Changer</span>
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="wallpaper-changer">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="wallpaper-changer">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="wallpaper-changer">✕</button>
         </div>
       </div>
@@ -2740,6 +2752,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="bitlocker-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="bitlocker-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="bitlocker-window">✕</button>
         </div>
       </div>
@@ -2759,11 +2772,12 @@
     <div class="window" id="taskmgr-window">
       <div class="window-header">
         <div class="window-title">
-          <img src="images/taskmgr-icon.svg" alt="Task Manager Icon">
+          <img src="images/taskmgr-icon.png" alt="Task Manager Icon">
           <span>Task Manager</span>
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="taskmgr-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="taskmgr-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="taskmgr-window">✕</button>
         </div>
       </div>
@@ -2793,11 +2807,12 @@
     <div class="window" id="defender-window">
       <div class="window-header">
         <div class="window-title">
-          <img src="images/defender-icon.svg" alt="Defender Icon">
+          <img src="images/defender-icon.png" alt="Defender Icon">
           <span>Windows Security</span>
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="defender-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="defender-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="defender-window">✕</button>
         </div>
       </div>
@@ -2805,7 +2820,7 @@
         <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
           <div>
             <div>Status: <span id="defender-status">No recent scans</span></div>
-            <div style="font-size:12px;color:var(--win11-text-muted);">Keep your device protected with simulated scans.</div>
+            <div style="font-size:12px;color:var(--win11-text-muted);">Keep your device protected with regular scans.</div>
           </div>
           <div style="display:flex;gap:8px;">
             <button id="defender-quick-btn" class="browser-btn primary">Quick scan</button>
@@ -2823,6 +2838,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="power-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="power-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="power-window">✕</button>
         </div>
       </div>
@@ -2845,6 +2861,7 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="sysinfo-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="sysinfo-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="sysinfo-window">✕</button>
         </div>
       </div>
@@ -2860,28 +2877,25 @@
         <div id="sysinfo-details" style="font-size:12px;color:var(--win11-text-muted);"></div>
       </div>
     </div>
-    <div class="window" id="tlauncher-window" style="width:700px;height:500px;">
+    <div class="window resizable" id="eaglercraft-window" style="width:900px;height:600px;">
       <div class="window-header">
         <div class="window-title">
-          <img src="images/tlauncher-icon.png" alt="TLauncher Icon">
-          <span>TLauncher</span>
+          <img src="images/minecraft-icon.png" alt="EaglerCraft Icon">
+          <span>EaglerCraft</span>
         </div>
         <div class="window-controls">
-          <button class="window-control-btn" data-action="minimize" data-window="tlauncher-window">—</button>
-          <button class="window-control-btn close" data-action="close" data-window="tlauncher-window">✕</button>
+          <button class="window-control-btn" data-action="minimize" data-window="eaglercraft-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="eaglercraft-window">▢</button>
+          <button class="window-control-btn close" data-action="close" data-window="eaglercraft-window">✕</button>
         </div>
       </div>
-      <div class="window-content" style="padding:0;display:flex;align-items:center;justify-content:center;background:#000;">
-        <div id="tlauncher-main" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
-          <img src="images/tlauncher-main.png" alt="TLauncher" style="max-width:100%;max-height:100%;object-fit:contain;">
-          <button id="tlauncher-login-btn" style="position:absolute;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 30px;background:rgba(37,99,235,0.9);border:1px solid rgba(148,163,184,0.6);border-radius:8px;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Войти</button>
-        </div>
-        <div id="tlauncher-minecraft-menu" style="width:100%;height:100%;display:none;align-items:center;justify-content:center;">
-          <img src="images/minecraft-menu.png" alt="Minecraft Menu" style="max-width:100%;max-height:100%;object-fit:contain;">
-        </div>
+      <div class="window-content" style="padding:0;background:#000;position:relative;">
+        <button id="eaglercraft-start-btn" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;padding:12px 24px;background:rgba(37,99,235,0.9);border:1px solid rgba(148,163,184,0.6);border-radius:8px;color:#fff;cursor:pointer;font-size:14px;font-weight:500;transition:all 0.2s;font-family:inherit;">Click to Start Game</button>
+        <div style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:10;font-size:11px;color:rgba(255,255,255,0.6);text-align:center;">Click required to enable keyboard and mouse controls</div>
+        <iframe id="eaglercraft-iframe" src="https://eaglercraft.q13x.com/" allow="fullscreen; pointer-lock; keyboard; clipboard-read; clipboard-write; autoplay" allowfullscreen style="display:none;width:100%;height:100%;border:0;" title="EaglerCraft"></iframe>
       </div>
     </div>
-    <div class="window geometrydash-loading" id="geometrydash-window" style="width:600px;height:400px;left:50%;top:50%;transform:translate(-50%,-50%);">
+    <div class="window resizable" id="geometrydash-window" style="width:600px;height:400px;">
       <div class="window-header">
         <div class="window-title">
           <img src="images/geometrydash-icon.svg" alt="Geometry Dash Icon">
@@ -2889,10 +2903,11 @@
         </div>
         <div class="window-controls">
           <button class="window-control-btn" data-action="minimize" data-window="geometrydash-window">—</button>
+          <button class="window-control-btn maximize" data-action="maximize" data-window="geometrydash-window">▢</button>
           <button class="window-control-btn close" data-action="close" data-window="geometrydash-window">✕</button>
         </div>
       </div>
-      <div class="window-content" style="display:flex;align-items:center;justify-content:center;padding:0;background:#000;">
+      <div class="window-content" style="position:relative;padding:0;background:#000;">
         <div id="geometrydash-loading-screen" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
           <img src="images/geometrydash-loading.png" alt="Geometry Dash loading" style="max-width:100%;max-height:100%;display:block;">
         </div>
