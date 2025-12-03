@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="320" height="120" viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg" xmlns:bx="https://boxy-svg.com">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0" stop-color="#ef4444"/>
+      <stop offset="0.5" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#facc15"/>
+    </linearGradient>
+    <bx:guide x="107.477" y="-59.818" angle="90"/>
+  </defs>
+  <rect x="0.5" y="0.5" width="319" height="119" rx="20" fill="none" stroke="#374151" stroke-width="1"/>
+  <path d="M 19 80 L 64 30 L 119 80 L 99 80 L 64 48 L 34 80 L 19 80 Z" fill="url(#g1)"/>
+  <text x="91" y="52" fill="#e5e7eb" font-family="Segoe UI, system-ui, sans-serif" font-size="18" letter-spacing="4" style="white-space: pre;">
+    VIRTUAL
+  </text>
+  <text x="88" y="72" fill="#9ca3af" font-family="Segoe UI, system-ui, sans-serif" font-size="14" letter-spacing="6" style="white-space: pre;">
+    GAMING BOARD
+  </text>
+</svg>

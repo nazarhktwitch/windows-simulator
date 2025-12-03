@@ -1,0 +1,23 @@
+export const AppRegistry = [
+  { name: 'Roblox', windowId: 'roblox-window', icon: 'images/roblox-icon.png', pinned: true },
+  { name: 'Microsoft Edge', windowId: 'edge-window', icon: 'images/edge-icon.png', pinned: true },
+  { name: 'Calculator', windowId: 'calculator-window', icon: 'images/calculator-icon.png', pinned: true },
+  { name: 'Notepad', windowId: 'notepad-window', icon: 'images/notepad-icon.png', pinned: true },
+  { name: 'File Explorer', windowId: 'explorer-window', icon: 'images/explorer-icon.png', pinned: true },
+  { name: 'Settings', windowId: 'settings-window', icon: 'images/settings-icon.png', pinned: true },
+  { name: 'Photos', windowId: 'photos-window', icon: 'images/photos-icon.png', pinned: true },
+  { name: 'Weather', windowId: 'weather-window', icon: 'images/weather-icon.png', pinned: true },
+  { name: 'About System', windowId: 'about-window', icon: 'images/about-icon.svg', pinned: false },
+  { name: 'Wallpaper Changer', windowId: 'wallpaper-changer', icon: 'images/settings-icon.png', pinned: false },
+  { name: 'BitLocker', windowId: 'bitlocker-window', icon: 'images/bitlocker-icon.svg', pinned: false },
+  { name: 'Task Manager', windowId: 'taskmgr-window', icon: 'images/taskmgr-icon.png', pinned: true },
+  { name: 'Windows Defender', windowId: 'defender-window', icon: 'images/defender-icon.png', pinned: true },
+  { name: 'Power & Battery', windowId: 'power-window', icon: 'images/power-icon.svg', pinned: false },
+  { name: 'System Info', windowId: 'sysinfo-window', icon: 'images/about-icon.svg', pinned: false },
+  { name: 'EaglerCraft', windowId: 'eaglercraft-window', icon: 'images/minecraft-icon.png', pinned: false },
+  { name: 'Geometry Dash', windowId: 'geometrydash-window', icon: 'images/geometrydash-icon.svg', pinned: false }
+];
+
+export function findApp(name) {
+  return AppRegistry.find((app) => app.name === name);
+}
